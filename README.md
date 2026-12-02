@@ -32,12 +32,26 @@ etc. as the puzzle needs.
 ## Nog
 
 Each day can also be solved in Nog, the small language in [lang/](lang/SPEC.md).
-Write `part1` / `part2` in `src/bin/dayXX/solution.nog`, then:
+New to it? Start with the [guide](lang/GUIDE.md); the [spec](lang/SPEC.md) has
+the precise rules.
+
+Write `part1` / `part2` in `src/bin/dayXX/solution.nog`. The file picks its
+input at the top; switch the comment when you're ready for the real thing:
 
 ```
-cargo run --release --bin nog -- day01 example.txt
-cargo run --release --bin nog -- day01            # input.txt
+input = read "example.txt"
+// input = read "input.txt"
 ```
+
+Then run it:
+
+```
+cargo run --release --bin nog -- day01               # whatever the file reads
+cargo run --release --bin nog -- day01 input.txt     # override for one run
+```
+
+An input file named on the command line wins over the file's own `input`;
+with neither, the runner uses `input.txt`.
 
 `cargo test --test nog` checks the interpreter against the programs in
 `lang/examples/`.
@@ -54,8 +68,10 @@ powershell -ExecutionPolicy Bypass -File tools\vscode-nog\install.ps1
 
 In a `.nog` file:
 
-- **F5** or the run button (top right): run with `example.txt` (for
-  `lang/examples/`, `inputs/<name>.txt`)
+- **F5** or the ▶ button (top right): run on whatever the file's `input`
+  reads
+- **Shift+F5**: run with `example.txt` (for `lang/examples/`,
+  `inputs/<name>.txt`)
 - **Ctrl+F5**: run with `input.txt`
 - **Nog: Run with input file...** (command palette or the run button's
   dropdown): pick a `.txt` file

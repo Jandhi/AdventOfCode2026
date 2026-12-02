@@ -1,12 +1,14 @@
 // Run commands for Nog files. Each one runs
-//   cargo run --release --bin nog -- <file.nog> <input>
-// as a VS Code task, so errors show up in the Problems panel.
+//   cargo run --release --bin nog -- <file.nog> [input]
+// as a VS Code task, so errors show up in the Problems panel. Without an input
+// file the runner uses the program's own `input = read "..."`, else input.txt.
 const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
 
 function activate(context) {
   const reg = (id, fn) => context.subscriptions.push(vscode.commands.registerCommand(id, fn));
+  reg("nog.run", (uri) => withFile(uri, (file) => run(file, undefined)));
   reg("nog.runExample", (uri) => withFile(uri, (file) => run(file, exampleFor(file))));
   reg("nog.runInput", (uri) => withFile(uri, (file) => run(file, "input.txt")));
   reg("nog.runPick", (uri) =>
@@ -57,10 +59,11 @@ function run(file, input) {
   const uri = vscode.Uri.file(file);
   const folder = vscode.workspace.getWorkspaceFolder(uri);
   const cwd = folder ? folder.uri.fsPath : path.dirname(file);
-  const exec = new vscode.ShellExecution("cargo", ["run", "--release", "--bin", "nog", "--", file, input], { cwd });
-  const name = `${path.basename(file)} (${input})`;
+  const args = ["run", "--release", "--bin", "nog", "--", file, ...(input ? [input] : [])];
+  const exec = new vscode.ShellExecution("cargo", args, { cwd });
+  const name = input ? `${path.basename(file)} (${input})` : path.basename(file);
   const task = new vscode.Task(
-    { type: "nog", file, input },
+    { type: "nog", file, ...(input ? { input } : {}) },
     folder ?? vscode.TaskScope.Workspace,
     name,
     "nog",

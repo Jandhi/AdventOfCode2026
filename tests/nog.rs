@@ -318,3 +318,33 @@ fn errors_have_positions() {
     let (p1, _) = run("part1 = part1 + 1", "");
     assert!(p1.contains("needs its own value"), "{p1}");
 }
+
+/// `read` is relative to the program's folder, a program may define `input`
+/// itself, and `set_input` (the runner's command-line file) replaces it.
+#[test]
+fn read_and_input() {
+    std::thread::Builder::new()
+        .stack_size(1 << 30)
+        .spawn(|| {
+            let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("lang/examples");
+            let src = "input = read \"inputs/10_passphrases.txt\"\npart1 = input | lines | len";
+            let want = std::fs::read_to_string(dir.join("inputs/10_passphrases.txt")).unwrap().lines().count();
+
+            let it = nog::load_in(src, dir.clone()).unwrap();
+            assert!(it.defines("input"));
+            assert_eq!(it.part("part1").unwrap().unwrap().to_string(), want.to_string());
+            assert_eq!(*it.reads.borrow(), ["inputs/10_passphrases.txt"]);
+
+            let it = nog::load_in(src, dir.clone()).unwrap();
+            it.set_input("a\nb\n");
+            assert_eq!(it.part("part1").unwrap().unwrap().to_string(), "2");
+            assert!(it.reads.borrow().is_empty());
+
+            let it = nog::load_in("part1 = read \"no_such_file.txt\"", dir).unwrap();
+            let err = match it.part("part1").unwrap() { Err(e) => e.to_string(), Ok(v) => panic!("expected an error, got {v}") };
+            assert!(err.contains("could not read"), "{err}");
+        })
+        .unwrap()
+        .join()
+        .unwrap();
+}

@@ -19,6 +19,7 @@ const fn b(name: &'static str, arity: usize, f: BFn) -> Builtin {
 
 pub static BUILTINS: &[Builtin] = &[
     // parsing and strings
+    b("read", 1, read),
     b("lines", 1, lines),
     b("paragraphs", 1, paragraphs),
     b("split", 2, split),
@@ -216,6 +217,16 @@ fn chars_to_str(v: &[Value]) -> R<Value> {
 }
 
 // ---------- parsing and strings ----------
+
+fn read(it: &Interp, a: Vec<Value>) -> R<Value> {
+    let [p] = args(a);
+    let p = as_str(&p)?;
+    let path = it.base_dir.join(&*p);
+    let text = std::fs::read_to_string(&path)
+        .map_err(|e| Error::new(format!("could not read {}: {e}", path.display())))?;
+    it.reads.borrow_mut().push(p.to_string());
+    Ok(Value::str(text.as_str()))
+}
 
 fn lines(_: &Interp, a: Vec<Value>) -> R<Value> {
     let [s] = args(a);

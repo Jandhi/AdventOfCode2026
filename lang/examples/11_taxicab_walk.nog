@@ -3,6 +3,8 @@
 // Part 1: how far you end up from the start.
 // Part 2: how far away the first place you visit twice is.
 
+input = read "inputs/11_taxicab_walk.txt"
+
 enum Dir { N, E, S, W }
 
 delta = match { N -> (-1, 0), E -> (0, 1), S -> (1, 0), W -> (0, -1) }

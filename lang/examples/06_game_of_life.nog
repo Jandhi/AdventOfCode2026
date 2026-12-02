@@ -2,6 +2,8 @@
 // Input: a grid of `#` (live) and `.` (dead) on an infinite plane.
 // Part 1: count live cells after 100 generations.
 
+input = read "inputs/06_game_of_life.txt"
+
 live = grid input | positions '#'
 
 step = live -> live

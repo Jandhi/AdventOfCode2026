@@ -1,5 +1,8 @@
 // Day 12
-// cargo run --release --bin nog -- day12 example.txt
+// Run: F5 in VS Code, or  cargo run --release --bin nog -- day12
+
+input = read "example.txt"
+// input = read "input.txt"
 
 // part1 = input | lines | ...
 // part2 = ...

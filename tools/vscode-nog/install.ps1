@@ -9,7 +9,7 @@ param([switch]$Uninstall)
 
 $ErrorActionPreference = 'Stop'
 $extensions = Join-Path $env:USERPROFILE '.vscode\extensions'
-$link = Join-Path $extensions 'local.nog-0.1.0'
+$link = Join-Path $extensions 'local.nog'
 
 if (Test-Path $link) {
     # A junction: removing it leaves this folder alone.

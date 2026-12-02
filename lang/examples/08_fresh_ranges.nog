@@ -3,6 +3,8 @@
 // Part 1: count IDs that fall in any range.
 // Part 2: count how many IDs the ranges cover in total.
 
+input = read "inputs/08_fresh_ranges.txt"
+
 [top, bottom] = input | paragraphs
 ranges = top | lines | map "{a:int}-{b:int}" -> (a, b)
 ids = bottom | lines | map int

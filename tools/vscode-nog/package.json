@@ -2,24 +2,39 @@
   "name": "nog",
   "displayName": "Nog",
   "description": "Syntax highlighting and run commands for Nog, the AoC 2026 language.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "local",
   "private": true,
-  "engines": { "vscode": "^1.75.0" },
-  "categories": ["Programming Languages"],
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
   "main": "./extension.js",
-  "activationEvents": ["onLanguage:nog"],
+  "activationEvents": [
+    "onLanguage:nog"
+  ],
   "contributes": {
     "languages": [
       {
         "id": "nog",
-        "aliases": ["Nog", "nog"],
-        "extensions": [".nog"],
+        "aliases": [
+          "Nog",
+          "nog"
+        ],
+        "extensions": [
+          ".nog"
+        ],
         "configuration": "./language-configuration.json"
       }
     ],
     "grammars": [
-      { "language": "nog", "scopeName": "source.nog", "path": "./syntaxes/nog.tmLanguage.json" }
+      {
+        "language": "nog",
+        "scopeName": "source.nog",
+        "path": "./syntaxes/nog.tmLanguage.json"
+      }
     ],
     "configurationDefaults": {
       "[nog]": {
@@ -29,33 +44,104 @@
       }
     },
     "commands": [
-      { "command": "nog.runExample", "title": "Run with example input", "category": "Nog", "icon": "$(play)" },
-      { "command": "nog.runInput", "title": "Run with input.txt", "category": "Nog", "icon": "$(run-all)" },
-      { "command": "nog.runPick", "title": "Run with input file…", "category": "Nog" }
+      {
+        "command": "nog.run",
+        "title": "Run",
+        "category": "Nog",
+        "icon": "$(play)"
+      },
+      {
+        "command": "nog.runExample",
+        "title": "Run with example input",
+        "category": "Nog",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "nog.runInput",
+        "title": "Run with input.txt",
+        "category": "Nog",
+        "icon": "$(run-all)"
+      },
+      {
+        "command": "nog.runPick",
+        "title": "Run with input file…",
+        "category": "Nog"
+      }
     ],
     "menus": {
       "editor/title/run": [
-        { "command": "nog.runExample", "when": "resourceLangId == nog", "group": "navigation@1" },
-        { "command": "nog.runInput", "when": "resourceLangId == nog", "group": "navigation@2" },
-        { "command": "nog.runPick", "when": "resourceLangId == nog", "group": "navigation@3" }
+        {
+          "command": "nog.run",
+          "when": "resourceLangId == nog",
+          "group": "navigation@1"
+        },
+        {
+          "command": "nog.runExample",
+          "when": "resourceLangId == nog",
+          "group": "navigation@2"
+        },
+        {
+          "command": "nog.runInput",
+          "when": "resourceLangId == nog",
+          "group": "navigation@3"
+        },
+        {
+          "command": "nog.runPick",
+          "when": "resourceLangId == nog",
+          "group": "navigation@4"
+        }
       ],
       "commandPalette": [
-        { "command": "nog.runExample", "when": "editorLangId == nog" },
-        { "command": "nog.runInput", "when": "editorLangId == nog" },
-        { "command": "nog.runPick", "when": "editorLangId == nog" }
+        {
+          "command": "nog.run",
+          "when": "editorLangId == nog"
+        },
+        {
+          "command": "nog.runExample",
+          "when": "editorLangId == nog"
+        },
+        {
+          "command": "nog.runInput",
+          "when": "editorLangId == nog"
+        },
+        {
+          "command": "nog.runPick",
+          "when": "editorLangId == nog"
+        }
       ]
     },
     "keybindings": [
-      { "command": "nog.runExample", "key": "f5", "when": "editorLangId == nog && !inDebugMode" },
-      { "command": "nog.runInput", "key": "ctrl+f5", "when": "editorLangId == nog && !inDebugMode" }
+      {
+        "command": "nog.run",
+        "key": "f5",
+        "when": "editorLangId == nog && !inDebugMode"
+      },
+      {
+        "command": "nog.runExample",
+        "key": "shift+f5",
+        "when": "editorLangId == nog && !inDebugMode"
+      },
+      {
+        "command": "nog.runInput",
+        "key": "ctrl+f5",
+        "when": "editorLangId == nog && !inDebugMode"
+      }
     ],
     "taskDefinitions": [
       {
         "type": "nog",
-        "required": ["file"],
+        "required": [
+          "file"
+        ],
         "properties": {
-          "file": { "type": "string", "description": "The .nog file to run." },
-          "input": { "type": "string", "description": "Input file, relative to the .nog file." }
+          "file": {
+            "type": "string",
+            "description": "The .nog file to run."
+          },
+          "input": {
+            "type": "string",
+            "description": "Input file, relative to the .nog file. Omit to use the program's own `input`."
+          }
         }
       }
     ],

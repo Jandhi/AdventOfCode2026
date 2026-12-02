@@ -3,6 +3,8 @@
 // Part 1: sort each column, pair them up, sum the differences.
 // Part 2: sum each left value times how often it appears on the right.
 
+input = read "inputs/01_two_columns.txt"
+
 [left, right] = input | lines | map ints | transpose
 
 part1 = zip (sort left) (sort right) | map (a, b) -> abs (a - b) | sum

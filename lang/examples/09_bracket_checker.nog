@@ -3,6 +3,8 @@
 // Part 1: score the first wrong closing bracket in each line.
 // Part 2: score the brackets needed to finish each incomplete line; take the median.
 
+input = read "inputs/09_bracket_checker.txt"
+
 closer  = #{ '(': ')', '[': ']', '{': '}', '<': '>' }
 penalty = #{ ')': 3, ']': 57, '}': 1197, '>': 25137 }
 points  = #{ ')': 1, ']': 2, '}': 3, '>': 4 }
