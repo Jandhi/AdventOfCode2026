@@ -1,5 +1,15 @@
 // Day 02
-// cargo run --release --bin nog -- day02 example.txt
+
+color_to_num = match
+  'r' -> 0
+  'o' -> 1
+  'y' -> 2
+  'g' -> 3
+  'b' -> 4
+  'v' -> 5
+
+
+part1 = read "input.txt" 
 
 // part1 = input | lines | ...
 // part2 = ...

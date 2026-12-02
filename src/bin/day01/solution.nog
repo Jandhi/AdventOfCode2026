@@ -1,5 +1,19 @@
 // Day 01
-// cargo run --release --bin nog -- day01 example.txt
+part1 = input
+| lines
+| map int
+| counts
+| sort_by (item, cnt) -> cnt
+| map (item, cnt) -> item
+| reverse
+| take 3
+| product
 
-// part1 = input | lines | ...
-// part2 = ...
+part2 = input
+| lines
+| map int
+| counts
+| sort_by (item, cnt) -> cnt
+| map (item, cnt) -> item
+| take 3
+| product
