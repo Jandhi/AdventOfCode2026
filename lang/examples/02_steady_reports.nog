@@ -1,0 +1,16 @@
+// Steady reports
+// Input: each line is a list of numbers.
+// Part 1: count reports that only go up, or only go down, by 1 to 3 each step.
+// Part 2: a report also counts if removing any one number makes it safe.
+
+reports = input | lines | map ints
+
+is_safe = report ->
+  steps = report | windows 2 | map [before, after] -> after - before
+  steps.all (? in 1..=3) or steps.all (? in -3..=-1)
+
+part1 = reports | count is_safe
+
+with_one_removed = report -> 0..len report | map (remove_at ? report)
+
+part2 = reports | count (report -> is_safe report or (with_one_removed report | any is_safe))

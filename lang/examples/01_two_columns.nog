@@ -1,0 +1,11 @@
+// Two columns
+// Input: lines like `3   4`.
+// Part 1: sort each column, pair them up, sum the differences.
+// Part 2: sum each left value times how often it appears on the right.
+
+[left, right] = input | lines | map ints | transpose
+
+part1 = zip (sort left) (sort right) | map (a, b) -> abs (a - b) | sum
+
+freq = counts right
+part2 = left | map x -> x * (freq | get x | unwrap_or 0) | sum

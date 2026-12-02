@@ -1,0 +1,30 @@
+// Bracket checker
+// Input: each line is a string of brackets.
+// Part 1: score the first wrong closing bracket in each line.
+// Part 2: score the brackets needed to finish each incomplete line; take the median.
+
+closer  = #{ '(': ')', '[': ']', '{': '}', '<': '>' }
+penalty = #{ ')': 3, ']': 57, '}': 1197, '>': 25137 }
+points  = #{ ')': 1, ']': 2, '}': 3, '>': 4 }
+
+enum Check { Corrupt c, Incomplete stack }
+
+check = stack cs -> match cs
+  [] -> Incomplete stack
+  [c, ..rest] if c in closer -> check [closer[c], ..stack] rest
+  [c, ..rest] -> match stack
+    [^c, ..below] -> check below rest
+    _ -> Corrupt c
+
+results = input | lines | map (chars >> check [])
+
+part1 = results
+  | map match
+      Corrupt c -> penalty[c]
+      _ -> 0
+  | sum
+
+part2 = results
+  | filter_map (match { Incomplete s -> Some s, _ -> None })
+  | map (fold 0 (acc c -> acc * 5 + points[c]))
+  | median

@@ -1,0 +1,7 @@
+cpy 3 b
+inc a 2
+inc b -1
+jnz b -2
+jnz c 2
+inc a 100
+inc a 1

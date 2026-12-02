@@ -1,0 +1,30 @@
+// Register machine
+// Input: instructions like `cpy 3 b`, `inc a 5`, `jnz a -2`.
+// Part 1: run the program and report register `a`.
+// Part 2: same, but register `c` starts at 1.
+
+enum Instr
+  Cpy src dst
+  Inc reg n
+  Jnz src off
+
+parse = match
+  "cpy {s} {d}"     -> Cpy s d
+  "inc {r} {n:int}" -> Inc r n
+  "jnz {s} {o:int}" -> Jnz s o
+
+prog = input | lines | map parse
+
+val = regs s -> match s
+  "{n:int}" -> n
+  r -> regs[r] else 0
+
+run = pc regs -> match prog.get pc
+  None -> regs
+  Some (Cpy s d) -> run (pc + 1) (regs.insert d (val regs s))
+  Some (Inc r n) -> run (pc + 1) (regs.insert r (val regs r + n))
+  Some (Jnz s o) if val regs s != 0 -> run (pc + o) regs
+  Some (Jnz _ _) -> run (pc + 1) regs
+
+part1 = run 0 #{} | get "a" | unwrap_or 0
+part2 = run 0 #{ "c": 1 } | get "a" | unwrap_or 0

@@ -1,0 +1,14 @@
+// Game of Life
+// Input: a grid of `#` (live) and `.` (dead) on an infinite plane.
+// Part 1: count live cells after 100 generations.
+
+live = grid input | positions '#'
+
+step = live -> live
+  | flat_map neighbors8
+  | counts
+  | filter (p, n) -> n == 3 or n == 2 and p in live
+  | keys
+  | set
+
+part1 = iterate step live | nth 100 | len

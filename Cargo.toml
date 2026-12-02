@@ -1,0 +1,11 @@
+[package]
+name = "aoc2026"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+im = "15.1"
+itertools = "0.15.0"
+
+[profile.release]
+debug = true

@@ -1,0 +1,9 @@
+// Snowdrifts
+// Input: a grid of `#` (drift) and `.` (open).
+// Part 1: count drift cells that touch open space (or the edge).
+// Part 2: size of the largest connected drift.
+
+drift = grid input | positions '#'
+
+part1 = drift | count (p -> neighbors4 p | any (? not in drift))
+part2 = drift | components neighbors4 | map len | max

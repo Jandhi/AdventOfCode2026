@@ -1,0 +1,20 @@
+// Taxicab walk
+// Input: `R2, L3, R5`: turn, then walk that many blocks.
+// Part 1: how far you end up from the start.
+// Part 2: how far away the first place you visit twice is.
+
+enum Dir { N, E, S, W }
+
+delta = match { N -> (-1, 0), E -> (0, 1), S -> (1, 0), W -> (0, -1) }
+right = match { N -> E, E -> S, S -> W, W -> N }
+left  = match { N -> W, W -> S, S -> E, E -> N }
+
+turn = d t -> if t == 'R' then right d else left d
+
+moves    = input | trim | split ", " | map "{t:char}{n:int}" -> (t, n)
+headings = moves | scan N (d (t, _) -> turn d t)
+steps    = zip headings moves | flat_map (d, (_, n)) -> replicate n d
+visited  = steps | scan (0, 0) (p d -> p + delta d)
+
+part1 = visited | last | manhattan
+part2 = visited | first_dup | manhattan

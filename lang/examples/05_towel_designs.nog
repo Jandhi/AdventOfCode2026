@@ -1,0 +1,22 @@
+// Towel designs
+// Input: a paragraph of patterns (`r, wr, b, g`), then one design per line.
+// Part 1: count designs that can be built from the patterns.
+// Part 2: count every way of building them.
+
+[head, body] = input | paragraphs
+towels = head | split ", "
+designs = lines body
+
+ways = memo design -> match design
+  "" -> 1
+  _ -> towels
+    | filter_map (design.strip_prefix ?)
+    | map ways
+    | sum
+
+part1 = designs
+| count (ways ? > 0)
+
+part2 = designs
+| map ways
+| sum

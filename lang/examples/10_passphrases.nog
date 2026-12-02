@@ -1,0 +1,7 @@
+// Passphrases
+// Input: one passphrase (space-separated words) per line.
+// Part 1: count lines with no repeated words.
+// Part 2: same, treating anagrams as the same word.
+
+part1 = input | lines | count (?.words.all_unique)
+part2 = input | lines | count (words >> map sort >> all_unique)
