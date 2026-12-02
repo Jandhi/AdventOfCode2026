@@ -2,6 +2,8 @@
 // Input: a grid of digits; each digit is the cost of entering that cell.
 // Part 1: cheapest path from the top-left to the bottom-right.
 
+input = read "inputs/07_cheapest_path.txt"
+
 g = grid input | map_values digit
 goal = g | keys | max
 

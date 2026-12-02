@@ -3,6 +3,8 @@
 // Part 1: count reports that only go up, or only go down, by 1 to 3 each step.
 // Part 2: a report also counts if removing any one number makes it safe.
 
+input = read "inputs/02_steady_reports.txt"
+
 reports = input | lines | map ints
 
 is_safe = report ->

@@ -18,6 +18,7 @@ mod value;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 pub use interp::Interp;
@@ -98,10 +99,20 @@ pub fn sym_name(s: Sym) -> Rc<str> {
     INTERNER.with(|i| i.borrow().names[s as usize].clone())
 }
 
-/// Parses `src` and prepares it to run with `input` bound to the given text.
-/// Top-level bindings are evaluated lazily, on first use.
+/// Parses `src` and prepares it to run with `input` bound to the given text
+/// (replacing any `input` the program defines). `read` paths are relative to
+/// the current directory.
 pub fn load(src: &str, input: &str) -> R<Interp> {
+    let it = load_in(src, PathBuf::from("."))?;
+    it.set_input(input);
+    Ok(it)
+}
+
+/// Parses `src` for a program living in `dir`: `read` paths are relative to
+/// `dir`. `input` is left to the program; bind it with [`Interp::set_input`].
+/// Top-level bindings are evaluated lazily, on first use.
+pub fn load_in(src: &str, dir: PathBuf) -> R<Interp> {
     let toks = layout::layout(lexer::lex(src)?)?;
     let program = parser::parse(toks)?;
-    Interp::new(program, input)
+    Interp::new(program, dir)
 }

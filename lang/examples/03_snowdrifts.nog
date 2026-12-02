@@ -3,6 +3,8 @@
 // Part 1: count drift cells that touch open space (or the edge).
 // Part 2: size of the largest connected drift.
 
+input = read "inputs/03_snowdrifts.txt"
+
 drift = grid input | positions '#'
 
 part1 = drift | count (p -> neighbors4 p | any (? not in drift))

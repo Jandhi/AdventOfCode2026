@@ -1,0 +1,295 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Nog",
+  "scopeName": "source.nog",
+  "fileTypes": [
+    "nog"
+  ],
+  "patterns": [
+    {
+      "include": "#enum-decl"
+    },
+    {
+      "include": "#binding"
+    },
+    {
+      "include": "#expr"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.line.double-slash.nog",
+      "match": "//.*$"
+    },
+    "enum-decl": {
+      "match": "\\b(enum)\\s+([A-Z][A-Za-z0-9_]*)",
+      "captures": {
+        "1": {
+          "name": "storage.type.enum.nog"
+        },
+        "2": {
+          "name": "entity.name.type.enum.nog"
+        }
+      }
+    },
+    "binding": {
+      "comment": "A top-level name followed by its parameters and `=`: `part1 = ...`, `run = pc regs -> ...`.",
+      "match": "^(?:(part1|part2|input)|([a-z_][A-Za-z0-9_]*))(?=\\s*=(?!=))",
+      "captures": {
+        "1": {
+          "name": "entity.name.function.special.nog"
+        },
+        "2": {
+          "name": "entity.name.function.nog"
+        }
+      }
+    },
+    "expr": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#char"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "include": "#keyword"
+        },
+        {
+          "include": "#constructor"
+        },
+        {
+          "include": "#builtin"
+        },
+        {
+          "include": "#special-var"
+        },
+        {
+          "include": "#operator"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ]
+    },
+    "keyword": {
+      "patterns": [
+        {
+          "name": "keyword.control.conditional.nog",
+          "match": "\\b(if|then|else)\\b"
+        },
+        {
+          "name": "keyword.control.match.nog",
+          "match": "\\bmatch\\b"
+        },
+        {
+          "name": "storage.type.enum.nog",
+          "match": "\\benum\\b"
+        },
+        {
+          "name": "keyword.operator.word.nog",
+          "match": "\\b(and|or|not|in|as)\\b"
+        },
+        {
+          "name": "constant.language.boolean.nog",
+          "match": "\\b(true|false)\\b"
+        },
+        {
+          "name": "invalid.deprecated.reserved.nog",
+          "match": "\\bvar\\b"
+        }
+      ]
+    },
+    "constructor": {
+      "patterns": [
+        {
+          "name": "support.constant.option.nog",
+          "match": "\\b(Some|None)\\b"
+        },
+        {
+          "name": "entity.name.type.nog",
+          "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+        }
+      ]
+    },
+    "builtin": {
+      "comment": "Not when the name is being bound (`sum = ...`) or used as a field (`p.x`).",
+      "name": "support.function.builtin.nog",
+      "match": "(?<![\\w])(?:combinations|permutations|sort_by_desc|strip_prefix|strip_suffix|starts_with|all_unique|components|drop_while|filter_map|map_values|merge_with|neighbors4|neighbors8|paragraphs|take_while|ends_with|enumerate|first_dup|intersect|manhattan|positions|remove_at|replicate|sort_desc|transpose|unwrap_or|dijkstra|fixpoint|flat_map|group_by|index_of|zip_with|flatten|iterate|numbers|product|replace|reverse|sort_by|to_list|windows|assert|chunks|counts|digits|filter|insert|max_by|median|min_by|reject|remove|repeat|to_map|unique|unwrap|update|values|chars|const|count|cycle|digit|first|float|index|lines|lower|pairs|panic|split|union|upper|words|band|bxor|diff|drop|find|flip|fold|grid|ints|join|keys|last|memo|read|scan|sign|sort|take|trim|abs|add|all|any|bfs|bor|chr|dbg|gcd|get|has|int|lcm|len|map|max|min|nth|ord|pow|set|shl|shr|str|sum|top|zip|id)\\b(?!\\s*=(?!=))"
+    },
+    "special-var": {
+      "patterns": [
+        {
+          "name": "variable.language.input.nog",
+          "match": "\\binput\\b"
+        },
+        {
+          "name": "variable.language.placeholder.nog",
+          "match": "\\?|\\b_\\b"
+        }
+      ]
+    },
+    "number": {
+      "patterns": [
+        {
+          "name": "constant.numeric.float.nog",
+          "match": "(?<![\\w.])-?\\d[\\d_]*\\.\\d[\\d_]*\\b"
+        },
+        {
+          "name": "constant.numeric.integer.nog",
+          "match": "(?<![\\w])(?:(?<=[\\s(\\[{,=|>:]|^)-)?\\d[\\d_]*\\b"
+        }
+      ]
+    },
+    "char": {
+      "name": "string.quoted.single.char.nog",
+      "match": "'(?:(\\\\[ntr0\\\\\\\"'{}])|[^'\\\\])'",
+      "captures": {
+        "1": {
+          "name": "constant.character.escape.nog"
+        }
+      }
+    },
+    "string": {
+      "name": "string.quoted.double.nog",
+      "begin": "\"",
+      "end": "\"|$",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.nog"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.nog"
+        }
+      },
+      "patterns": [
+        {
+          "name": "constant.character.escape.nog",
+          "match": "\\\\[ntr0\\\\\\\"'{}]"
+        },
+        {
+          "name": "invalid.illegal.escape.nog",
+          "match": "\\\\."
+        },
+        {
+          "name": "constant.character.escape.brace.nog",
+          "match": "\\{\\{|\\}\\}"
+        },
+        {
+          "include": "#hole"
+        }
+      ]
+    },
+    "hole": {
+      "comment": "`{x}` interpolates; in a pattern, `{n:int}` captures with a conversion.",
+      "name": "meta.interpolation.nog",
+      "contentName": "source.nog.embedded",
+      "begin": "\\{",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.interpolation.begin.nog"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.interpolation.end.nog"
+        }
+      },
+      "patterns": [
+        {
+          "match": "\\G\\s*([a-z_][A-Za-z0-9_]*)\\s*(:)\\s*([a-z_][A-Za-z0-9_]*)\\s*(?=\\})",
+          "captures": {
+            "1": {
+              "name": "variable.other.capture.nog"
+            },
+            "2": {
+              "name": "punctuation.separator.nog"
+            },
+            "3": {
+              "name": "storage.type.conversion.nog"
+            }
+          }
+        },
+        {
+          "include": "#hole-braces"
+        },
+        {
+          "include": "#expr"
+        }
+      ]
+    },
+    "hole-braces": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#hole-braces"
+        },
+        {
+          "include": "#expr"
+        }
+      ]
+    },
+    "operator": {
+      "patterns": [
+        {
+          "name": "storage.type.function.arrow.nog",
+          "match": "->"
+        },
+        {
+          "name": "keyword.operator.pipe.nog",
+          "match": "\\||>>"
+        },
+        {
+          "name": "keyword.operator.range.nog",
+          "match": "\\.\\.=?"
+        },
+        {
+          "name": "keyword.operator.comparison.nog",
+          "match": "==|!=|<=|>=|<|>"
+        },
+        {
+          "name": "keyword.operator.assignment.nog",
+          "match": "="
+        },
+        {
+          "name": "keyword.operator.arithmetic.nog",
+          "match": "\\+\\+|[-+*/%^]"
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.definition.map.begin.nog",
+          "match": "#\\{"
+        },
+        {
+          "name": "punctuation.separator.comma.nog",
+          "match": ","
+        },
+        {
+          "name": "punctuation.terminator.nog",
+          "match": ";"
+        },
+        {
+          "name": "punctuation.separator.colon.nog",
+          "match": ":"
+        },
+        {
+          "name": "punctuation.accessor.nog",
+          "match": "\\."
+        }
+      ]
+    }
+  }
+}

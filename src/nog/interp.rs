@@ -4,6 +4,7 @@
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use im::OrdMap;
@@ -49,6 +50,10 @@ pub struct Interp {
     pub option: Rc<EnumDef>,
     /// Line of the call being made (for `dbg`).
     pub cur_line: Cell<u32>,
+    /// Folder that `read` paths are relative to (the `.nog` file's folder).
+    pub base_dir: PathBuf,
+    /// Paths given to `read`, in order (shown by the runner).
+    pub reads: RefCell<Vec<String>>,
 }
 
 fn make_enum(id: usize, name: Sym, variants: Vec<(Sym, Vec<Sym>, bool)>) -> Rc<EnumDef> {
@@ -87,7 +92,10 @@ pub fn truthy(v: &Value) -> R<bool> {
 }
 
 impl Interp {
-    pub fn new(program: Program, input: &str) -> R<Interp> {
+    /// Prepares `program` to run. `input` is not bound here: the program may
+    /// define it (`input = read "example.txt"`), and the runner can bind or
+    /// override it with [`Interp::set_input`].
+    pub fn new(program: Program, base_dir: PathBuf) -> R<Interp> {
         let option = make_enum(0, intern("Option"), vec![(intern("Some"), vec![intern("x")], false), (intern("None"), vec![], false)]);
         let mut it = Interp {
             globals: RefCell::new(Vec::new()),
@@ -96,12 +104,13 @@ impl Interp {
             user_defined: HashSet::new(),
             option: option.clone(),
             cur_line: Cell::new(0),
+            base_dir,
+            reads: RefCell::new(Vec::new()),
         };
         for b in BUILTINS {
             it.set_global(intern(b.name), Global::Val(Value::Func(Rc::new(Func::Builtin(b)))));
         }
         it.register_enum(&option);
-        it.set_global(intern("input"), Global::Val(Value::str(input)));
 
         let mut enum_id = 1;
         for item in program.items {
@@ -159,6 +168,16 @@ impl Interp {
             gs.resize(i + 1, Global::None);
         }
         gs[i] = g;
+    }
+
+    /// Whether the program itself defines the top-level name `name`.
+    pub fn defines(&self, name: &str) -> bool {
+        self.user_defined.contains(&intern(name))
+    }
+
+    /// Binds `input` to `text`, replacing the program's own `input` if it has one.
+    pub fn set_input(&self, text: &str) {
+        self.set_global(intern("input"), Global::Val(Value::str(text)));
     }
 
     /// Evaluates a top-level name defined by the program (`part1`, `part2`).

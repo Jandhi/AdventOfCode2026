@@ -3,6 +3,8 @@
 // Part 1: run the program and report register `a`.
 // Part 2: same, but register `c` starts at 1.
 
+input = read "inputs/04_register_machine.txt"
+
 enum Instr
   Cpy src dst
   Inc reg n

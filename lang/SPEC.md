@@ -13,14 +13,18 @@ Design goals, in order:
 
 ---
 
+> Looking for a gentler introduction? See [GUIDE.md](GUIDE.md).
+
 ## 1. Program structure
 
 A solution is a file of top-level bindings. The runner:
 
-1. Reads the chosen file (`input.txt` / `example.txt`) into the string `input`.
+1. Settles the string `input` (see below).
 2. Evaluates `part1` and `part2` if they are defined, printing each with its timing.
 
 ```
+input = read "example.txt"
+
 elves = input | paragraphs | map (lines >> map int >> sum)
 
 part1 = elves | max
@@ -30,16 +34,28 @@ part2 = elves | sort_desc | take 3 | sum
 Top-level bindings may appear in any order and may refer to each other
 (including recursively). `input`, `part1`, and `part2` are the only special names.
 
-Running a solution (`src/bin/dayXX/solution.nog`; the input file is read from
-the same folder and defaults to `input.txt`):
+**Choosing the input.** `read path` returns the text of a file; the path is
+relative to the `.nog` file's folder. `input` is settled by the first of:
+
+1. An input file named on the command line. It **replaces** the program's own
+   `input` binding, which is then never evaluated.
+2. The program's own `input` binding, usually `input = read "example.txt"`.
+3. `input.txt`, if the program doesn't define `input`.
+
+The runner prints which file it used (`Day 01 (example.txt)`). `read` is an
+ordinary function and can be called anywhere, any number of times.
+
+Running a solution (`src/bin/dayXX/solution.nog`):
 
 ```
-cargo run --release --bin nog -- day01 example.txt
-cargo run --release --bin nog -- lang/examples/01_two_columns.nog inputs/01_two_columns.txt
+cargo run --release --bin nog -- day01                 # the file's own input
+cargo run --release --bin nog -- day01 input.txt       # override for one run
+cargo run --release --bin nog -- lang/examples/01_two_columns.nog
 ```
 
 The interpreter lives in `src/nog/`; its tests (`cargo test --test nog`) run
-every program in [examples/](examples/) on the inputs in `examples/inputs/`.
+every program in [examples/](examples/) on the inputs in `examples/inputs/`
+(passed in the way rule 1 describes).
 
 ---
 
@@ -511,6 +527,7 @@ work with method syntax: `xs.take 3`).
 
 | Function | Description |
 |---|---|
+| `read path` | a file's text; `path` is relative to the `.nog` file (§1) |
 | `lines s` | split on `\n`; drops a trailing empty line; trims `\r` |
 | `paragraphs s` | split on blank lines |
 | `split sep s` | split on a separator string |
