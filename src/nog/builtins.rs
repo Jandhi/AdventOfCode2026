@@ -32,6 +32,8 @@ pub static BUILTINS: &[Builtin] = &[
     b("digits", 1, digits),
     b("grid", 1, grid),
     b("trim", 1, trim),
+    b("pad_left", 3, pad_left),
+    b("pad_right", 3, pad_right),
     b("upper", 1, upper),
     b("lower", 1, lower),
     b("starts_with", 2, starts_with),
@@ -346,6 +348,25 @@ fn grid(_: &Interp, a: Vec<Value>) -> R<Value> {
 fn trim(_: &Interp, a: Vec<Value>) -> R<Value> {
     let [s] = args(a);
     Ok(Value::str(as_str(&s)?.trim()))
+}
+
+/// `pad_left n c s` / `pad_right n c s`: `s` widened to `n` letters with the
+/// one-letter string `c`. A string already `n` letters or longer is unchanged.
+fn pad(a: Vec<Value>, left: bool) -> R<Value> {
+    let [n, c, s] = args(a);
+    let n = as_count(&n)?;
+    let c = c.one_char().ok_or_else(|| type_err("a one-letter string to pad with", &c))?;
+    let s = as_str(&s)?;
+    let fill: String = std::iter::repeat_n(c, n.saturating_sub(s.chars().count())).collect();
+    Ok(Value::str(if left { format!("{fill}{s}") } else { format!("{s}{fill}") }))
+}
+
+fn pad_left(_: &Interp, a: Vec<Value>) -> R<Value> {
+    pad(a, true)
+}
+
+fn pad_right(_: &Interp, a: Vec<Value>) -> R<Value> {
+    pad(a, false)
 }
 
 fn upper(_: &Interp, a: Vec<Value>) -> R<Value> {
@@ -885,6 +906,11 @@ fn enumerate(it: &Interp, a: Vec<Value>) -> R<Value> {
 fn windows(it: &Interp, a: Vec<Value>) -> R<Value> {
     let [n, xs] = args(a);
     let n = as_count(&n)?.max(1);
+    if let Some(t) = xs.text() {
+        // Pieces of a string are strings.
+        let cs: Vec<char> = t.chars().collect();
+        return list(cs.windows(n).map(|w| Value::str(w.iter().collect::<String>())).collect());
+    }
     let v = it.collect(&xs)?;
     list(v.windows(n).map(|w| Value::list(w.to_vec())).collect())
 }
@@ -892,6 +918,11 @@ fn windows(it: &Interp, a: Vec<Value>) -> R<Value> {
 fn chunks(it: &Interp, a: Vec<Value>) -> R<Value> {
     let [n, xs] = args(a);
     let n = as_count(&n)?.max(1);
+    if let Some(t) = xs.text() {
+        // Pieces of a string are strings.
+        let cs: Vec<char> = t.chars().collect();
+        return list(cs.chunks(n).map(|w| Value::str(w.iter().collect::<String>())).collect());
+    }
     let v = it.collect(&xs)?;
     list(v.chunks(n).map(|w| Value::list(w.to_vec())).collect())
 }

@@ -618,7 +618,8 @@ All built-ins take their data last, so `xs | take 3` and `xs.take 3` both work.
 **Reading text**
 `read path` (a file's text, relative to the `.nog` file), `lines`, `paragraphs`, `split sep`, `words`, `chars`, `trim`, `int`, `ints`,
 `digit`, `digits`, `grid`, `upper`, `lower`, `replace from to`, `join sep`,
-`str` (anything to a string), `starts_with p`, `ends_with p`,
+`str` (anything to a string), `pad_left n c` / `pad_right n c` (widen to `n`
+letters with `c`: `pad_left 3 '0' "7"` is `"007"`), `starts_with p`, `ends_with p`,
 `strip_prefix p` / `strip_suffix p` (give `Some rest` or `None`).
 
 **Transforming lists**
@@ -626,7 +627,8 @@ All built-ins take their data last, so `xs | take 3` and `xs.take 3` both work.
 `x` from each `Some x`), `flat_map f`, `flatten`, `enumerate` (gives
 `(index, x)`), `zip`, `zip_with f`, `reverse`, `take n`, `drop n`,
 `take_while f`, `drop_while f`, `windows n` (overlapping slices),
-`chunks n` (non-overlapping slices), `transpose`, `unique`, `remove_at i`,
+`chunks n` (non-overlapping slices; the last may be shorter; on a string
+both give strings: `chunks 2 "asdf"` is `["as", "df"]`), `transpose`, `unique`, `remove_at i`,
 `replicate n x`.
 
 **Sorting**

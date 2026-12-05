@@ -388,7 +388,8 @@ used as map keys or set members.
   `'c' - 'a'` is `2`, `'a'..='c'` is `["a", "b", "c"]`, as do `ord`, `digit`,
   and range patterns like `'a'..='z'` (which match only one-letter strings).
 - Functions that rearrange a string's letters (`sort`, `sort_by`, `reverse`,
-  `filter`, `take`, ...) return a string.
+  `filter`, `take`, ...) return a string, and `chunks` / `windows` return a
+  list of strings.
 - **Maps in collection functions** behave as lists of `(key, value)` pairs:
   `map`, `count`, `any`, `sort_by`, etc. all see pairs. `filter` and `reject`
   on a map return a map; `map` returns a list (use `map_values` to keep a map).
@@ -548,6 +549,7 @@ work with method syntax: `xs.take 3`).
 | `digits s` | each digit as an int |
 | `grid s` | `Map (row, col) String` over all cells, one letter each |
 | `trim`, `upper`, `lower` | string cleanup |
+| `pad_left n c s`, `pad_right n c s` | widen `s` to `n` letters with the one-letter string `c`: `pad_left 3 '0' "7"` is `"007"`; longer strings are unchanged |
 | `starts_with p s`, `ends_with p s` | prefix / suffix test |
 | `strip_prefix p s`, `strip_suffix p s` | `Some rest` if `s` has that prefix / suffix, else `None` |
 | `replace from to s` | replace every occurrence |
@@ -563,7 +565,9 @@ work with method syntax: `xs.take 3`).
 `sort_by_desc key`, `min`, `max`, `min_by key`, `max_by key`, `sum`,
 `product`, `median`, `count pred`, `any pred`, `all pred`,
 `find pred` (`Some x` / `None`), `index_of x`, `zip`, `zip_with f`,
-`enumerate` (gives `(i, x)`), `windows n`, `chunks n`, `pairs` (all unordered
+`enumerate` (gives `(i, x)`), `windows n`, `chunks n` (on a string, both give
+strings: `chunks 2 "asdf"` is `["as", "df"]`; the last chunk may be shorter),
+`pairs` (all unordered
 pairs), `combinations k`, `permutations`, `transpose`, `unique`,
 `all_unique`, `first_dup` (first value seen twice), `counts`
 (Map value → count), `group_by key` (Map key → list), `top k key`,

@@ -378,6 +378,16 @@ fn chars_are_strings() {
         ("\"cab\" | sort_by id", "abc"),
         ("\"a\"..=\"c\"", "[\"a\", \"b\", \"c\"]"),
         ("str ['a']", "[\"a\"]"),
+        ("chunks 2 \"asdf\"", "[\"as\", \"df\"]"),
+        ("chunks 3 \"asdf\"", "[\"asd\", \"f\"]"),
+        ("windows 2 \"asd\"", "[\"as\", \"sd\"]"),
+        ("windows 2 \"asd\" | map ([a, b] -> b)", "[\"s\", \"d\"]"),
+        ("chunks 2 [1, 2, 3]", "[[1, 2], [3]]"),
+        ("pad_right 6 \".\" \"asdf\"", "asdf.."),
+        ("pad_left 6 '0' \"42\"", "000042"),
+        ("pad_left 2 \".\" \"asdf\"", "asdf"),
+        ("\"7\".pad_left 3 \" \"", "  7"),
+        ("pad_left 3 \"ab\" \"x\"", "error: 1:9: expected a one-letter string to pad with, got \"ab\""),
     ];
     for (expr, want) in checks {
         assert_eq!(eval(expr), want, "{expr}");
