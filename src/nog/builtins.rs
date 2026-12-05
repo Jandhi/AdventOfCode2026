@@ -210,7 +210,7 @@ fn chars_to_str(v: &[Value]) -> R<Value> {
         match c {
             Value::Char(c) => s.push(*c),
             Value::Str(x) => s.push_str(x),
-            other => return Err(type_err("a char", other)),
+            other => return Err(type_err("a string", other)),
         }
     }
     Ok(Value::str(s))
@@ -284,6 +284,7 @@ fn float(_: &Interp, a: Vec<Value>) -> R<Value> {
     match &v {
         Value::Int(n) => Ok(Value::Float(*n as f64)),
         Value::Float(_) => Ok(v),
+        Value::Char(c) => c.to_digit(10).map(|d| Value::Float(d as f64)).ok_or_else(|| type_err("a number", &v)),
         Value::Str(s) => s.trim().parse().map(Value::Float).map_err(|_| Error::new(format!("{} is not a number", Repr(&v)))),
         _ => Err(type_err("a string", &v)),
     }
@@ -317,12 +318,8 @@ fn ints(_: &Interp, a: Vec<Value>) -> R<Value> {
 
 fn digit(_: &Interp, a: Vec<Value>) -> R<Value> {
     let [c] = args(a);
-    let ch = match &c {
-        Value::Char(ch) => *ch,
-        Value::Str(s) if s.chars().count() == 1 => s.chars().next().unwrap(),
-        _ => return Err(type_err("a digit char", &c)),
-    };
-    ch.to_digit(10).map(|d| Value::Int(d as i64)).ok_or_else(|| type_err("a digit char", &c))
+    let ch = c.one_char().ok_or_else(|| type_err("a single digit", &c))?;
+    ch.to_digit(10).map(|d| Value::Int(d as i64)).ok_or_else(|| type_err("a single digit", &c))
 }
 
 fn digits(_: &Interp, a: Vec<Value>) -> R<Value> {
@@ -406,9 +403,9 @@ fn str_(_: &Interp, a: Vec<Value>) -> R<Value> {
 
 fn ord(_: &Interp, a: Vec<Value>) -> R<Value> {
     let [c] = args(a);
-    match c {
-        Value::Char(c) => Ok(Value::Int(c as i64)),
-        _ => Err(type_err("a char", &c)),
+    match c.one_char() {
+        Some(ch) => Ok(Value::Int(ch as i64)),
+        None => Err(type_err("a one-letter string", &c)),
     }
 }
 
@@ -453,9 +450,9 @@ fn filter_impl(it: &Interp, f: Value, xs: Value, keep: bool) -> R<Value> {
             }
             Ok(Value::Set(out))
         }
-        Value::Str(s) => {
+        Value::Str(_) | Value::Char(_) => {
             let mut out = String::new();
-            for c in s.chars() {
+            for c in xs.text().unwrap().chars() {
                 if pred(it, &f, Value::Char(c))? == keep {
                     out.push(c);
                 }
@@ -556,6 +553,7 @@ fn len(it: &Interp, a: Vec<Value>) -> R<Value> {
     let n = match &xs {
         Value::List(l) => l.len(),
         Value::Str(s) => s.chars().count(),
+        Value::Char(_) => 1,
         Value::Map(m) => m.len(),
         Value::Set(s) => s.len(),
         Value::Range(lo, hi) => (hi - lo).max(0) as usize,
@@ -596,7 +594,7 @@ fn last(it: &Interp, a: Vec<Value>) -> R<Value> {
 fn take(it: &Interp, a: Vec<Value>) -> R<Value> {
     let [n, xs] = args(a);
     let n = as_count(&n)?;
-    if let Value::Str(s) = &xs {
+    if let Some(s) = xs.text() {
         return Ok(Value::str(s.chars().take(n).collect::<String>()));
     }
     list(it.iter(&xs)?.take(n).collect::<R<_>>()?)
@@ -606,7 +604,7 @@ fn drop(it: &Interp, a: Vec<Value>) -> R<Value> {
     let [n, xs] = args(a);
     let n = as_count(&n)?;
     match &xs {
-        Value::Str(s) => Ok(Value::str(s.chars().skip(n).collect::<String>())),
+        Value::Str(_) | Value::Char(_) => Ok(Value::str(xs.text().unwrap().chars().skip(n).collect::<String>())),
         Value::Seq(_) => seq(Seq::Drop(n, xs)),
         _ => list(it.iter(&xs)?.skip(n).collect::<R<_>>()?),
     }
@@ -623,7 +621,7 @@ fn take_while(it: &Interp, a: Vec<Value>) -> R<Value> {
         out.push(x);
     }
     match xs {
-        Value::Str(_) => chars_to_str(&out),
+        Value::Str(_) | Value::Char(_) => chars_to_str(&out),
         _ => list(out),
     }
 }
@@ -644,14 +642,14 @@ fn drop_while(it: &Interp, a: Vec<Value>) -> R<Value> {
         out.push(x);
     }
     match xs {
-        Value::Str(_) => chars_to_str(&out),
+        Value::Str(_) | Value::Char(_) => chars_to_str(&out),
         _ => list(out),
     }
 }
 
 fn reverse(it: &Interp, a: Vec<Value>) -> R<Value> {
     let [xs] = args(a);
-    if let Value::Str(s) = &xs {
+    if let Some(s) = xs.text() {
         return Ok(Value::str(s.chars().rev().collect::<String>()));
     }
     let mut v = it.collect(&xs)?;
@@ -661,7 +659,7 @@ fn reverse(it: &Interp, a: Vec<Value>) -> R<Value> {
 
 fn sort(it: &Interp, a: Vec<Value>) -> R<Value> {
     let [xs] = args(a);
-    if let Value::Str(s) = &xs {
+    if let Some(s) = xs.text() {
         let mut cs: Vec<char> = s.chars().collect();
         cs.sort_unstable();
         return Ok(Value::str(cs.into_iter().collect::<String>()));
@@ -673,7 +671,7 @@ fn sort(it: &Interp, a: Vec<Value>) -> R<Value> {
 
 fn sort_desc(it: &Interp, a: Vec<Value>) -> R<Value> {
     let [xs] = args(a);
-    if let Value::Str(s) = &xs {
+    if let Some(s) = xs.text() {
         let mut cs: Vec<char> = s.chars().collect();
         cs.sort_unstable_by(|a, b| b.cmp(a));
         return Ok(Value::str(cs.into_iter().collect::<String>()));
@@ -696,14 +694,16 @@ fn sort_by(it: &Interp, a: Vec<Value>) -> R<Value> {
     let [key, xs] = args(a);
     let mut v = keyed(it, &key, &xs)?;
     v.sort_by(|a, b| a.0.cmp(&b.0));
-    list(v.into_iter().map(|(_, x)| x).collect())
+    let v: Vec<Value> = v.into_iter().map(|(_, x)| x).collect();
+    if xs.text().is_some() { chars_to_str(&v) } else { list(v) }
 }
 
 fn sort_by_desc(it: &Interp, a: Vec<Value>) -> R<Value> {
     let [key, xs] = args(a);
     let mut v = keyed(it, &key, &xs)?;
     v.sort_by(|a, b| b.0.cmp(&a.0));
-    list(v.into_iter().map(|(_, x)| x).collect())
+    let v: Vec<Value> = v.into_iter().map(|(_, x)| x).collect();
+    if xs.text().is_some() { chars_to_str(&v) } else { list(v) }
 }
 
 /// Like `Ord`, but compares ints with floats by value.
@@ -998,7 +998,7 @@ fn remove_at(it: &Interp, a: Vec<Value>) -> R<Value> {
     let idx = usize::try_from(i).ok().filter(|&i| i < v.len()).ok_or_else(|| Error::miss(format!("index {i} is out of range")))?;
     v.remove(idx);
     match xs {
-        Value::Str(_) => chars_to_str(&v),
+        Value::Str(_) | Value::Char(_) => chars_to_str(&v),
         _ => list(v),
     }
 }

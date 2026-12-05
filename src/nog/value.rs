@@ -1,5 +1,6 @@
 //! Runtime values.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::HashMap;
@@ -180,13 +181,47 @@ impl Value {
         }
     }
 
+    /// The text of a string. A char is a one-letter string, so it counts too.
+    pub fn text(&self) -> Option<Cow<'_, str>> {
+        match self {
+            Value::Str(s) => Some(Cow::Borrowed(&**s)),
+            Value::Char(c) => Some(Cow::Owned(c.to_string())),
+            _ => None,
+        }
+    }
+
+    /// The character of a one-letter string (or a char).
+    pub fn one_char(&self) -> Option<char> {
+        match self {
+            Value::Char(c) => Some(*c),
+            Value::Str(s) => {
+                let mut cs = s.chars();
+                let c = cs.next()?;
+                cs.next().is_none().then_some(c)
+            }
+            _ => None,
+        }
+    }
+
+    /// A one-letter string in its char form; anything else unchanged. For
+    /// code that does char arithmetic or char ranges.
+    pub fn char_form(&self) -> Cow<'_, Value> {
+        match self {
+            Value::Str(_) => match self.one_char() {
+                Some(c) => Cow::Owned(Value::Char(c)),
+                None => Cow::Borrowed(self),
+            },
+            _ => Cow::Borrowed(self),
+        }
+    }
+
     pub fn type_name(&self) -> &'static str {
         match self {
             Value::Unit => "Unit",
             Value::Bool(_) => "Bool",
             Value::Int(_) => "Int",
             Value::Float(_) => "Float",
-            Value::Char(_) => "Char",
+            Value::Char(_) => "String",
             Value::Str(_) => "String",
             Value::Pos(..) | Value::Tuple(_) => "Tuple",
             Value::List(_) => "List",
@@ -207,7 +242,8 @@ impl Value {
             Value::Bool(_) => 1,
             Value::Int(_) => 2,
             Value::Float(_) => 3,
-            Value::Char(_) => 4,
+            // A char is a one-letter string, so it sorts with strings.
+            Value::Char(_) => 5,
             Value::Str(_) => 5,
             Value::Pos(..) | Value::Tuple(_) => 6,
             Value::List(_) => 7,
@@ -233,6 +269,8 @@ impl Ord for Value {
             (Float(a), Float(b)) => a.total_cmp(b),
             (Char(a), Char(b)) => a.cmp(b),
             (Str(a), Str(b)) => a.cmp(b),
+            (Char(a), Str(b)) => (*a.encode_utf8(&mut [0; 4])).cmp(&**b),
+            (Str(a), Char(b)) => (**a).cmp(&*b.encode_utf8(&mut [0; 4])),
             (Pos(a, b), Pos(c, d)) => (a, b).cmp(&(c, d)),
             (Tuple(a), Tuple(b)) => a.iter().cmp(b.iter()),
             (Pos(..) | Tuple(_), Pos(..) | Tuple(_)) => self.tuple_elems().cmp(&o.tuple_elems()),
@@ -268,6 +306,7 @@ impl PartialEq for Value {
             (Pos(a, b), Pos(c, d)) => a == c && b == d,
             (Char(a), Char(b)) => a == b,
             (Str(a), Str(b)) => a == b,
+            (Char(a), Str(b)) | (Str(b), Char(a)) => *a.encode_utf8(&mut [0; 4]) == **b,
             _ => self.cmp(o) == Ordering::Equal,
         }
     }
@@ -283,7 +322,8 @@ impl Hash for Value {
             Value::Bool(b) => b.hash(h),
             Value::Int(i) => i.hash(h),
             Value::Float(x) => x.to_bits().hash(h),
-            Value::Char(c) => c.hash(h),
+            // Hashed exactly like the one-letter string it equals.
+            Value::Char(c) => (*c.encode_utf8(&mut [0; 4])).hash(h),
             Value::Str(s) => s.hash(h),
             Value::Pos(a, b) => {
                 a.hash(h);
@@ -356,7 +396,7 @@ impl fmt::Display for Repr<'_> {
             Value::Bool(b) => write!(f, "{b}"),
             Value::Int(i) => write!(f, "{i}"),
             Value::Float(x) => write!(f, "{x:?}"),
-            Value::Char(c) => write!(f, "{c:?}"),
+            Value::Char(c) => write!(f, "{:?}", &*c.encode_utf8(&mut [0; 4])),
             Value::Str(s) => write!(f, "{:?}", &**s),
             Value::Pos(a, b) => write!(f, "({a}, {b})"),
             Value::Tuple(t) => {

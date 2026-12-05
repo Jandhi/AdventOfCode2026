@@ -69,7 +69,7 @@ every program in [examples/](examples/) on the inputs in `examples/inputs/`
 | Int | `42`, `-7`, `1_000_000` (64-bit signed; overflow is a runtime error) |
 | Float | `3.14` |
 | Bool | `true`, `false` |
-| Char | `'a'`, `'\n'` |
+| One-letter string | `'a'`, `'\n'`: the same value as `"a"`, `"\n"` (§6) |
 | String | `"text"`, escapes `\n \t \\ \"`, interpolation `"x = {x}"`, literal braces `{{ }}` |
 | Unit | `()` |
 
@@ -317,7 +317,7 @@ Notes:
 ### Membership — `in`, `not in`
 
 `x in c` tests membership: an element of a list, set, or range; a key of a
-map; a char or substring of a string. `x not in c` is its negation.
+map; a substring of a string (a single letter included). `x not in c` is its negation.
 
 ```
 filter (? in g)          // positions that are on the grid
@@ -366,7 +366,7 @@ used as map keys or set members.
 
 | Type | Literal / construction |
 |---|---|
-| Int, Float, Bool, Char, String, Unit | see §2 |
+| Int, Float, Bool, String, Unit | see §2 |
 | List | `[1, 2, 3]`, `[]`, spread `[x, ..rest]` — persistent vector, eager |
 | Tuple | `(1, "a")`; fields `.0`, `.1`, ... |
 | Record | `{ x: 1, y: 2 }`, shorthand `{ x, y }`; fields `.x` |
@@ -379,7 +379,16 @@ used as map keys or set members.
 
 - **List spread:** `..xs` inside a list literal inserts every element of `xs`:
   `[closer[c], ..stack]`, `[..a, 0, ..b]`.
-- Strings iterate as chars and index to chars (`s[0]`).
+- **There is no separate char type.** A character is a one-letter string:
+  `'r' == "r"`, they hash and sort the same, and either works anywhere the
+  other does. `'r'` is another way to write `"r"`; single quotes must hold
+  exactly one character. Strings iterate and index to one-letter strings
+  (`s[0]`, `chars s`, `grid`).
+- Character operations take one-letter strings: `'a' + 1` is `"b"`,
+  `'c' - 'a'` is `2`, `'a'..='c'` is `["a", "b", "c"]`, as do `ord`, `digit`,
+  and range patterns like `'a'..='z'` (which match only one-letter strings).
+- Functions that rearrange a string's letters (`sort`, `sort_by`, `reverse`,
+  `filter`, `take`, ...) return a string.
 - **Maps in collection functions** behave as lists of `(key, value)` pairs:
   `map`, `count`, `any`, `sort_by`, etc. all see pairs. `filter` and `reject`
   on a map return a map; `map` returns a list (use `map_values` to keep a map).
@@ -494,7 +503,7 @@ parse = match
 - `{name}` captures text. A capture matches as **little** as possible such that
   the rest of the template still matches; the last capture takes the remainder.
 - `{name:type}` captures and converts; if conversion fails, the arm fails.
-  Types: `int`, `float`, `char`, `ints` (all integers in the capture, as a list).
+  Types: `int`, `float`, `char` (exactly one letter), `ints` (all integers in the capture, as a list).
 - `{_}` matches text without binding it.
 - Holes may not be adjacent (`{a}{b}` is an error) — there must be literal text
   between them.
@@ -532,12 +541,12 @@ work with method syntax: `xs.take 3`).
 | `paragraphs s` | split on blank lines |
 | `split sep s` | split on a separator string |
 | `words s` | split on whitespace |
-| `chars s` | list of chars |
+| `chars s` | list of one-letter strings |
 | `int s` | parse an integer (error if invalid) |
 | `ints s` | every integer in `s`, including negatives: `ints "x=-3, y=4"` is `[-3, 4]` |
-| `digit c` | a digit char as an int: `digit '7'` is `7` |
-| `digits s` | each digit char as an int |
-| `grid s` | `Map (row, col) Char` over all cells |
+| `digit c` | a one-digit string as an int: `digit '7'` is `7` |
+| `digits s` | each digit as an int |
+| `grid s` | `Map (row, col) String` over all cells, one letter each |
 | `trim`, `upper`, `lower` | string cleanup |
 | `starts_with p s`, `ends_with p s` | prefix / suffix test |
 | `strip_prefix p s`, `strip_suffix p s` | `Some rest` if `s` has that prefix / suffix, else `None` |

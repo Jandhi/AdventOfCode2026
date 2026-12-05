@@ -175,7 +175,7 @@ Two-part inputs split nicely with a destructuring binding:
 | Int | `42`, `-7`, `1_000_000` | 64-bit; overflow is an error |
 | Float | `3.14` | |
 | Bool | `true`, `false` | |
-| Char | `'a'`, `'#'`, `'\n'` | strings are made of chars |
+| Letter | `'a'`, `'#'`, `'\n'` | just a one-letter string: `'a' == "a"` |
 | String | `"hello"`, `"x = {x}"` | `{x}` drops a value in |
 | List | `[1, 2, 3]` | `xs[0]` is the first element |
 | Tuple | `(2, 3)` | `p.0`, `p.1`; great for grid positions |
@@ -193,6 +193,9 @@ m2 = m.insert "b" 2         // #{"a": 1, "b": 2}; m is unchanged
 
 Some handy behaviour:
 
+- There's no separate char type. `'r'` and `"r"` are the same value, so use
+  whichever quotes you like. Splitting, indexing (`s[0]`), `chars`, and `grid`
+  all give one-letter strings.
 - `++` joins lists or strings: `[1, 2] ++ [3]`, `"ab" ++ "c"`.
 - `[x, ..rest]` builds a list with `x` in front of `rest`.
 - `x in xs` checks membership in a list, set, range, map (keys), or string.
@@ -352,7 +355,7 @@ parse = match
 ```
 
 - `{name}` captures text (as little as it can while the rest still matches).
-- `{name:int}` captures and converts to an int. Also `:float`, `:char`, and
+- `{name:int}` captures and converts to an int. Also `:float`, `:char` (exactly one letter), and
   `:ints` (every integer inside, as a list).
 - `{_}` matches text without keeping it.
 - If a conversion fails, that arm doesn't match and the next is tried.
@@ -430,7 +433,7 @@ In a pipeline, `unwrap_or` does the same job: `xs | find (? > 5) | unwrap_or 0`.
 
 ## 10. Grids
 
-`grid input` turns a picture into a map from `(row, col)` to the char there:
+`grid input` turns a picture into a map from `(row, col)` to the letter there:
 
 ```
 #.

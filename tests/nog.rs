@@ -94,8 +94,8 @@ fn placeholders() {
     assert_eq!(eval("[1, 2, 3] | map ? * 2 | sum"), "12");
     assert_eq!(eval("[1, 2, 3] | fold 0 ? + ?"), "6");
     assert_eq!(eval("[1, 2, 3] | sum | ? * 2"), "12");
-    assert_eq!(eval("[(1, 'b'), (2, 'a')] | sort_by ?.1"), "[(2, 'a'), (1, 'b')]");
-    assert_eq!(eval("[(1, 'x'), (2, 'y')] | filter ?.1 == 'x'"), "[(1, 'x')]");
+    assert_eq!(eval("[(1, 'b'), (2, 'a')] | sort_by ?.1"), "[(2, \"a\"), (1, \"b\")]");
+    assert_eq!(eval("[(1, 'x'), (2, 'y')] | filter ?.1 == 'x'"), "[(1, \"x\")]");
     assert_eq!(eval("map (? * 2) [1, 2]"), "[2, 4]");
     assert_eq!(eval("sort_by ?.1 [(1, 3), (2, 1)]"), "[(2, 1), (1, 3)]");
     assert_eq!(eval("fold 0 (? + ?) [1, 2, 3]"), "6");
@@ -266,7 +266,7 @@ fn library() {
     assert_eq!(eval("\"a\\n\\nb\\nc\\n\" | paragraphs | map lines"), r#"[["a"], ["b", "c"]]"#);
     assert_eq!(eval("[[1, 2, 3], [4, 5, 6]] | transpose"), "[[1, 4], [2, 5], [3, 6]]");
     assert_eq!(eval("[1, 2, 3, 4] | windows 2 | len"), "3");
-    assert_eq!(eval("\"abca\" | counts"), "#{'a': 2, 'b': 1, 'c': 1}");
+    assert_eq!(eval("\"abca\" | counts"), "#{\"a\": 2, \"b\": 1, \"c\": 1}");
     assert_eq!(eval("[1, 2, 3, 4] | group_by (? % 2)"), "#{0: [2, 4], 1: [1, 3]}");
     assert_eq!(eval("[5, 1, 4] | top 2 id"), "[5, 4]");
     assert_eq!(eval("iterate (? * 2) 1 | take 5"), "[1, 2, 4, 8, 16]");
@@ -282,7 +282,7 @@ fn library() {
     assert_eq!(eval("bfs 0 (n -> if n < 3 then [n + 1] else [])"), "#{0: 0, 1: 1, 2: 2, 3: 3}");
     assert_eq!(eval("[10, 20, 30] | enumerate | map (i, x) -> i * x | sum"), "80");
     assert_eq!(eval("lcm 4 6 + gcd 12 18 + pow 2 10"), "1042");
-    assert_eq!(eval("grid \"ab\\ncd\" | get (1, 0)"), "Some 'c'");
+    assert_eq!(eval("grid \"ab\\ncd\" | get (1, 0)"), "Some \"c\"");
 }
 
 #[test]
@@ -347,4 +347,39 @@ fn read_and_input() {
         .unwrap()
         .join()
         .unwrap();
+}
+
+/// Chars are one-letter strings: `'r'` and `"r"` are the same value.
+#[test]
+fn chars_are_strings() {
+    let checks = [
+        ("'r' == \"r\"", "true"),
+        ("\"roygbv\"[0] == \"r\"", "true"),
+        ("chars \"ro\"", "[\"r\", \"o\"]"),
+        ("(\"rg\" | split \"\") == chars \"rg\"", "true"),
+        ("set ['a', \"a\"] | len", "1"),
+        ("#{ 'a': 1 }[\"a\"]", "1"),
+        ("[\"b\", 'a', \"ab\"] | sort", "[\"a\", \"ab\", \"b\"]"),
+        ("'a' ++ \"bc\" ++ 'd'", "abcd"),
+        ("\"r\" in \"roygbv\" and 'r' in \"roygbv\" and \"oy\" in \"roygbv\"", "true"),
+        ("\"roygbv\".index_of \"g\"", "Some 3"),
+        ("match \"q\" { 'a'..='z' -> 1, _ -> 2 }", "1"),
+        ("match \"qq\" { 'a'..='z' -> 1, _ -> 2 }", "2"),
+        ("match \"r\" { 'r' -> 1, _ -> 2 }", "1"),
+        ("match 'r' { \"{c:char}\" -> c }", "r"),
+        ("match \"x\" { [c] -> c, _ -> \"?\" }", "x"),
+        ("\"a\" + 1", "b"),
+        ("\"c\" - 'a'", "2"),
+        ("ord \"a\"", "97"),
+        ("digit \"7\" + digit '3'", "10"),
+        ("len 'x'", "1"),
+        ("\"x\"[0]", "x"),
+        ("'x' | map upper", "[\"X\"]"),
+        ("\"cab\" | sort_by id", "abc"),
+        ("\"a\"..=\"c\"", "[\"a\", \"b\", \"c\"]"),
+        ("str ['a']", "[\"a\"]"),
+    ];
+    for (expr, want) in checks {
+        assert_eq!(eval(expr), want, "{expr}");
+    }
 }

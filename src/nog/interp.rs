@@ -646,6 +646,8 @@ impl Interp {
                 let c = if s.is_ascii() { s.as_bytes().get(n).map(|b| *b as char) } else { s.chars().nth(n) };
                 c.map(Value::Char).ok_or_else(oob)
             }
+            (Value::Char(ch), Value::Int(0)) => Ok(Value::Char(*ch)),
+            (Value::Char(_), Value::Int(_)) => Err(oob()),
             (Value::Pos(..) | Value::Tuple(_), Value::Int(n)) => {
                 let n = usize::try_from(*n).map_err(|_| oob())?;
                 self.tuple_index(c, n).map_err(|_| oob())
@@ -724,6 +726,11 @@ impl Interp {
             (Float(_), _) | (_, Float(_)) => float(a).zip(float(b)),
             _ => None,
         };
+        let (a, b) = if matches!(op, BinOp::Add | BinOp::Sub | BinOp::Range | BinOp::RangeIncl) {
+            (a.char_form().into_owned(), b.char_form().into_owned())
+        } else {
+            (a, b)
+        };
         match op {
             BinOp::Add => match (&a, &b) {
                 (Int(x), Int(y)) => x.checked_add(*y).map(Int).ok_or_else(overflow),
@@ -772,7 +779,7 @@ impl Interp {
                 _ => floats(&a, &b).map(|(x, y)| Float(x.rem_euclid(y))).ok_or_else(|| bad_op(op, &a, &b)),
             },
             BinOp::Concat => match (&a, &b) {
-                (Str(x), Str(y)) => Ok(Value::str(format!("{x}{y}"))),
+                (Str(_) | Char(_), Str(_) | Char(_)) => Ok(Value::str(format!("{}{}", a.text().unwrap(), b.text().unwrap()))),
                 (List(x), List(y)) => {
                     let mut v = Vec::with_capacity(x.len() + y.len());
                     v.extend(x.iter().cloned());
@@ -821,8 +828,9 @@ impl Interp {
             (Value::Map(m), _) => m.contains_key(x),
             (Value::Range(lo, hi), Value::Int(n)) => lo <= n && n < hi,
             (Value::Range(..), _) => false,
-            (Value::Str(s), Value::Char(ch)) => s.contains(*ch),
-            (Value::Str(s), Value::Str(sub)) => s.contains(&**sub),
+            (Value::Str(_) | Value::Char(_), Value::Str(_) | Value::Char(_)) => {
+                c.text().unwrap().contains(&*x.text().unwrap())
+            }
             (Value::Pos(..) | Value::Tuple(_), _) => c.tuple_elems().unwrap().contains(x),
             _ => {
                 for y in self.iter(c)? {
@@ -864,7 +872,7 @@ impl Interp {
             Pat::List { before, rest, after } => {
                 let items: Cow<[Value]> = match v {
                     Value::List(l) => Cow::Borrowed(l.as_slice()),
-                    Value::Str(s) => Cow::Owned(s.chars().map(Value::Char).collect()),
+                    Value::Str(_) | Value::Char(_) => Cow::Owned(v.text().unwrap().chars().map(Value::Char).collect()),
                     _ => return Ok(false),
                 };
                 let n = items.len();
@@ -885,7 +893,7 @@ impl Interp {
                 if let Some(Some(name)) = rest {
                     let mid = &items[before.len()..n - after.len()];
                     let rest_val = match v {
-                        Value::Str(_) => Value::str(mid.iter().map(|c| if let Value::Char(c) = c { *c } else { '?' }).collect::<String>()),
+                        Value::Str(_) | Value::Char(_) => Value::str(mid.iter().map(|c| if let Value::Char(c) = c { *c } else { '?' }).collect::<String>()),
                         _ => Value::list(mid.to_vec()),
                     };
                     out.push((*name, rest_val));
@@ -957,6 +965,7 @@ impl Interp {
                 Ok(true)
             }
             Pat::Range(lo, hi, incl) => {
+                let v = &*v.char_form();
                 if std::mem::discriminant(lo) != std::mem::discriminant(v) {
                     return Ok(false);
                 }
@@ -982,8 +991,8 @@ impl Interp {
             }
             Pat::Pin(name) => Ok(self.lookup(*name, env)? == *v),
             Pat::Template(parts) => {
-                let Value::Str(s) = v else { return Ok(false) };
-                Ok(template_match(parts, s, 0, out))
+                let Some(s) = v.text() else { return Ok(false) };
+                Ok(template_match(parts, &s, 0, out))
             }
         }
     }
@@ -1003,6 +1012,7 @@ impl Interp {
                 Box::new((0..l.len()).map(move |i| Ok(l[i].clone())))
             }
             Value::Str(s) => Box::new(s.chars().map(Value::Char).collect::<Vec<_>>().into_iter().map(Ok)),
+            Value::Char(c) => Box::new(std::iter::once(Ok(Value::Char(*c)))),
             Value::Range(a, b) => Box::new((*a..*b).map(|i| Ok(Value::Int(i)))),
             Value::Map(m) => {
                 Box::new(m.iter().map(|(k, v)| Value::pair(k.clone(), v.clone())).collect::<Vec<_>>().into_iter().map(Ok))
