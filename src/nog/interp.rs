@@ -342,6 +342,18 @@ impl Interp {
                 let i = self.eval(idx, env)?;
                 self.index(&c, &i).map_err(at)
             }
+            EK::Slice(coll, lo, hi, incl) => {
+                let c = self.eval(coll, env)?;
+                let end = |e: &Option<Box<Expr>>| -> R<Option<i64>> {
+                    let Some(e) = e else { return Ok(None) };
+                    match self.eval(e, env)? {
+                        Value::Int(n) => Ok(Some(n)),
+                        v => Err(Error::new(format!("a slice needs int bounds, got {}", Repr(&v))).at(e.line, e.col)),
+                    }
+                };
+                let (lo, hi) = (end(lo)?, end(hi)?);
+                self.slice(&c, lo, hi, *incl).map_err(at)
+            }
             EK::Bin(BinOp::And, a, b) => {
                 if truthy(&self.eval(a, env)?).map_err(at)? {
                     Ok(Value::Bool(truthy(&self.eval(b, env)?).map_err(at)?))
@@ -636,17 +648,42 @@ impl Interp {
         r.ok_or_else(|| Error::new(format!("{} has no element `.{i}`", Repr(v))))
     }
 
+    /// `xs[lo..hi]`: the items from `lo` up to `hi`. Negative ends count
+    /// from the back; ends past either side are clamped, as in Python.
+    pub fn slice(&self, c: &Value, lo: Option<i64>, hi: Option<i64>, incl: bool) -> R<Value> {
+        let len = match c {
+            Value::List(l) => l.len(),
+            Value::Str(s) => s.chars().count(),
+            Value::Char(_) => 1,
+            _ => return Err(Error::new(format!("can't slice {}; slicing works on lists and strings", Repr(c)))),
+        } as i64;
+        let from_back = |n: i64| if n < 0 { n + len } else { n };
+        let a = lo.map_or(0, from_back).clamp(0, len) as usize;
+        let b = hi.map_or(len, |h| from_back(h) + incl as i64).clamp(0, len) as usize;
+        let b = b.max(a);
+        Ok(match c {
+            Value::List(l) => Value::list(l[a..b].to_vec()),
+            _ => Value::str(c.text().unwrap().chars().skip(a).take(b - a).collect::<String>()),
+        })
+    }
+
     pub fn index(&self, c: &Value, i: &Value) -> R<Value> {
         let oob = || Error::miss(format!("index {} is out of range for {}", Repr(i), Repr(c)));
+        // A negative index counts from the back: `xs[-1]` is the last item.
+        let from_back = |n: i64, len: usize| if n < 0 { n + len as i64 } else { n };
         match (c, i) {
             (Value::Map(m), _) => m.get(i).cloned().ok_or_else(|| Error::miss(format!("key {} is not in the map", Repr(i)))),
-            (Value::List(l), Value::Int(n)) => usize::try_from(*n).ok().and_then(|n| l.get(n)).cloned().ok_or_else(oob),
+            (Value::List(l), Value::Int(n)) => {
+                usize::try_from(from_back(*n, l.len())).ok().and_then(|n| l.get(n)).cloned().ok_or_else(oob)
+            }
+            (Value::List(_) | Value::Str(_) | Value::Char(_), Value::Range(lo, hi)) => self.slice(c, Some(*lo), Some(*hi), false),
             (Value::Str(s), Value::Int(n)) => {
-                let n = usize::try_from(*n).map_err(|_| oob())?;
+                let n = if *n < 0 { from_back(*n, s.chars().count()) } else { *n };
+                let n = usize::try_from(n).map_err(|_| oob())?;
                 let c = if s.is_ascii() { s.as_bytes().get(n).map(|b| *b as char) } else { s.chars().nth(n) };
                 c.map(Value::Char).ok_or_else(oob)
             }
-            (Value::Char(ch), Value::Int(0)) => Ok(Value::Char(*ch)),
+            (Value::Char(ch), Value::Int(0 | -1)) => Ok(Value::Char(*ch)),
             (Value::Char(_), Value::Int(_)) => Err(oob()),
             (Value::Pos(..) | Value::Tuple(_), Value::Int(n)) => {
                 let n = usize::try_from(*n).map_err(|_| oob())?;

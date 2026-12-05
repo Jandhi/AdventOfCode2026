@@ -101,6 +101,8 @@ pub enum EK {
     Method(Box<Expr>, Sym),
     TupleIndex(Box<Expr>, usize),
     Index(Box<Expr>, Box<Expr>),
+    /// `xs[lo..hi]`, `xs[lo..=hi]`, with either end left out.
+    Slice(Box<Expr>, Option<Box<Expr>>, Option<Box<Expr>>, bool),
     Bin(BinOp, Box<Expr>, Box<Expr>),
     Neg(Box<Expr>),
     Not(Box<Expr>),
@@ -242,6 +244,10 @@ pub fn walk(e: &Expr, f: &mut dyn FnMut(&Expr)) {
             walk(b, f);
         }
         EK::Method(a, _) | EK::TupleIndex(a, _) | EK::Neg(a) | EK::Not(a) => walk(a, f),
+        EK::Slice(c, lo, hi, _) => {
+            walk(c, f);
+            lo.iter().chain(hi).for_each(|e| walk(e, f));
+        }
         EK::If(a, b, c) => {
             walk(a, f);
             walk(b, f);
@@ -307,6 +313,10 @@ pub fn walk_mut(e: &mut Expr, f: &mut dyn FnMut(&mut Expr)) {
             walk_mut(b, f);
         }
         EK::Method(a, _) | EK::TupleIndex(a, _) | EK::Neg(a) | EK::Not(a) => walk_mut(a, f),
+        EK::Slice(c, lo, hi, _) => {
+            walk_mut(c, f);
+            lo.iter_mut().chain(hi).for_each(|e| walk_mut(e, f));
+        }
         EK::If(a, b, c) => {
             walk_mut(a, f);
             walk_mut(b, f);

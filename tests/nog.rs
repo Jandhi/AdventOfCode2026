@@ -393,3 +393,34 @@ fn chars_are_strings() {
         assert_eq!(eval(expr), want, "{expr}");
     }
 }
+
+#[test]
+fn slicing() {
+    let checks = [
+        (r#""abcdef"[1..3]"#, "bc"),
+        (r#""abcdef"[1..=3]"#, "bcd"),
+        (r#""abcdef"[2..]"#, "cdef"),
+        (r#""abcdef"[..2]"#, "ab"),
+        (r#""abcdef"[..]"#, "abcdef"),
+        (r#""abcdef"[-2..]"#, "ef"),
+        (r#""abcdef"[..-1]"#, "abcde"),
+        (r#""abcdef"[..=-1]"#, "abcdef"),
+        (r#""abcdef"[0..100]"#, "abcdef"),
+        (r#""abcdef"[4..2]"#, ""),
+        (r#""abcdef"[-1]"#, "f"),
+        (r#""abcdef"[-7] else "?""#, "?"),
+        (r#""abcdef"[1 + 1..2 * 2]"#, "cd"),
+        (r#""abcdef"[(1..3)]"#, "bc"),
+        (r#""é😀x"[-2..]"#, "😀x"),
+        ("[1, 2, 3, 4, 5][1..3]", "[2, 3]"),
+        ("[1, 2, 3, 4, 5][-1]", "5"),
+        ("[1, 2, 3][3] else 0", "0"),
+        ("#{ -1: 7 }[-1]", "7"),
+        (r#""ab"[1..=]"#, "error: 1:15: `..=` needs an end; use `..` for the rest"),
+        (r#""ab"["a"..]"#, "error: 1:14: a slice needs int bounds, got \"a\""),
+        ("5[1..]", "error: 1:10: can't slice 5; slicing works on lists and strings"),
+    ];
+    for (expr, want) in checks {
+        assert_eq!(eval(expr), want, "{expr}");
+    }
+}

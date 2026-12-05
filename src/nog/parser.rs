@@ -670,12 +670,28 @@ impl Parser {
                 }
                 Tok::LBracket if !self.cur().space_before => {
                     let t = self.advance();
-                    let idx = self.nested(|p| {
-                        let i = p.expr(0, true)?;
+                    let is_range = |p: &Self| matches!(p.peek(), Tok::DotDot | Tok::DotDotEq);
+                    e = self.nested(|p| {
+                        // Either end of a slice may be left out: `[..3]`, `[2..]`.
+                        let lo = if is_range(p) { None } else { Some(p.expr(PREC_RANGE + 1, true)?) };
+                        if !is_range(p) {
+                            let i = p.binary_rest(lo.unwrap(), 0)?;
+                            p.expect(Tok::RBracket, "`]`")?;
+                            return Ok(mk(EK::Index(Box::new(e), Box::new(i)), t.line, t.col));
+                        }
+                        let r = p.advance();
+                        let incl = r.tok == Tok::DotDotEq;
+                        let hi = if p.peek() == &Tok::RBracket {
+                            if incl {
+                                return Err(Error::new("`..=` needs an end; use `..` for the rest").at(r.line, r.col));
+                            }
+                            None
+                        } else {
+                            Some(Box::new(p.expr(PREC_RANGE + 1, false)?))
+                        };
                         p.expect(Tok::RBracket, "`]`")?;
-                        Ok(i)
+                        Ok(mk(EK::Slice(Box::new(e), lo.map(Box::new), hi, incl), t.line, t.col))
                     })?;
-                    e = mk(EK::Index(Box::new(e), Box::new(idx)), t.line, t.col);
                 }
                 _ => return Ok(e),
             }

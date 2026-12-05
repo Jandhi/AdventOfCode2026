@@ -196,6 +196,9 @@ Some handy behaviour:
 - There's no separate char type. `'r'` and `"r"` are the same value, so use
   whichever quotes you like. Splitting, indexing (`s[0]`), `chars`, and `grid`
   all give one-letter strings.
+- Slicing works like Python, on strings and lists: `s[1..3]`, `s[2..]`,
+  `s[..-1]`, `s[1..=3]`. Negative indices count from the back: `s[-1]` is the
+  last letter. Slicing a string gives a string.
 - `++` joins lists or strings: `[1, 2] ++ [3]`, `"ab" ++ "c"`.
 - `[x, ..rest]` builds a list with `x` in front of `rest`.
 - `x in xs` checks membership in a list, set, range, map (keys), or string.
@@ -588,6 +591,10 @@ the Problems panel.
 - `f [1, 2]` calls `f` with a list; `xs[1]` (no space) indexes.
 - `a - 1` subtracts; `a -1` passes `-1` as an argument to `a`.
 - `p.x` (no space) is a field.
+
+**Negative indices wrap around.** `row[x - 1] else '.'` at `x = 0` gives the
+*last* item of `row`, not `'.'`. For grids, use `grid`: it gives a map keyed by
+`(row, col)`, where `g[(0, -1)] else '.'` really is `'.'`.
 
 **`?` grabs more than you meant.**
 

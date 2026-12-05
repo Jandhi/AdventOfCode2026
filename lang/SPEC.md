@@ -339,6 +339,31 @@ pos + delta d * n     // move n steps in direction d
 
 `if cond then a else b` is an expression; `else` is required.
 
+### Indexing and slicing
+
+`xs[i]` indexes a list, string, or tuple from 0, and `m[k]` looks up a map key.
+A negative index counts from the back of a list or string: `xs[-1]` is the
+last item. Map keys are never counted from the back: `m[-1]` is the key `-1`.
+
+`xs[a..b]` is a slice of a list or string: the items from `a` up to, not
+including, `b`. `xs[a..=b]` includes `b`. Either end may be left out:
+`s[2..]`, `s[..3]`, `s[..]`. The ends follow the same rules as Python:
+
+- A negative end counts from the back: `s[-2..]` is the last two items,
+  `s[..-1]` all but the last.
+- Ends past either side are clamped, and a slice whose start is after its end
+  is empty. A slice never misses.
+- A slice of a string is a string; a slice of a list is a list.
+- The ends are ints; a range value works too: `r = 1..3` then `s[r]`.
+- A pipe inside an end needs parentheses: `s[(xs | len)..]`.
+
+```
+"abcdef"[1..3]     // "bc"
+"abcdef"[1..=3]    // "bcd"
+"abcdef"[-2..]     // "ef"
+[1, 2, 3, 4][..2]  // [1, 2]
+```
+
 ### Fallback — `else`
 
 `a else b` gives `b` when `a` is a lookup that misses (a missing map key, or a
