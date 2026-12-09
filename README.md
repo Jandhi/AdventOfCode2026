@@ -1,62 +1,45 @@
-# Advent of Code 2026 — Rust
+# Advent of Code 2026 — in Nog
+
+The puzzles are solved in Nog, a small language for Advent of Code. The
+interpreter is written in Rust (`src/nog/`, run by `src/bin/nog/`). New to
+Nog? Start with the [guide](lang/GUIDE.md); the [spec](lang/SPEC.md) has the
+precise rules.
 
 One folder per day in `src/bin/dayXX/`:
 
-- `main.rs` — the solution
+- `solution.nog` — the solution
 - `input.txt` — your puzzle input
 - `example.txt` — the example from the puzzle text
 
-Both `.txt` files are git-ignored. Shared helpers are in `src/lib.rs`.
+Both `.txt` files are git-ignored, because Advent of Code asks that puzzle
+inputs not be shared.
 
 ## Daily workflow
 
 1. Save the puzzle example to `src/bin/dayXX/example.txt` and your input to
    `src/bin/dayXX/input.txt`.
-2. Implement `part1` / `part2` in `main.rs` (return `Some(answer)`; `None`
-   means unsolved).
-3. In `main`, pass the file to run — `"example.txt"` while working it out, then
-   `"input.txt"`:
+2. Write `part1` / `part2` in `src/bin/dayXX/solution.nog`. The file picks its
+   input at the top; switch the comment when you're ready for the real thing:
 
-```rust
-aoc2026::run(DAY, "example.txt", part1, part2);
-```
+   ```
+   input = read "example.txt"
+   // input = read "input.txt"
+   ```
 
-```
-cargo run --bin day01
-cargo run --release --bin day01
-```
+3. Run it, with F5 in VS Code (below) or from a terminal:
 
-The answer type is `u64` by default — change it to `i64`, `usize`, `String`,
-etc. as the puzzle needs.
-
-## Nog
-
-Each day can also be solved in Nog, the small language in [lang/](lang/SPEC.md).
-New to it? Start with the [guide](lang/GUIDE.md); the [spec](lang/SPEC.md) has
-the precise rules.
-
-Write `part1` / `part2` in `src/bin/dayXX/solution.nog`. The file picks its
-input at the top; switch the comment when you're ready for the real thing:
-
-```
-input = read "example.txt"
-// input = read "input.txt"
-```
-
-Then run it:
-
-```
-cargo run --release --bin nog -- day01               # whatever the file reads
-cargo run --release --bin nog -- day01 input.txt     # override for one run
-```
+   ```
+   cargo run --release --bin nog -- day01               # whatever the file reads
+   cargo run --release --bin nog -- day01 input.txt     # override for one run
+   ```
 
 An input file named on the command line wins over the file's own `input`;
 with neither, the runner uses `input.txt`.
 
-`cargo test --test nog` checks the interpreter against the programs in
-`lang/examples/`.
+`cargo test --test nog` checks the interpreter, including against the programs
+in `lang/examples/`.
 
-### VS Code
+## VS Code
 
 `tools/vscode-nog/` is a small extension: syntax highlighting, 2-space
 indentation, and run commands for `.nog` files. Install it once (it links the
