@@ -1,15 +1,20 @@
 // Day 02
 
-color_to_num = match
-  'r' -> 0
-  'o' -> 1
-  'y' -> 2
-  'g' -> 3
-  'b' -> 4
-  'v' -> 5
+input = read "input.txt"
 
+color_to_num = "roygbv".index_of >> unwrap
 
-part1 = read "input.txt" 
+dist = a b -> (color_to_num b - color_to_num a - 1) % 6 + 1
 
-// part1 = input | lines | ...
-// part2 = ...
+travel = string -> "r" ++ string
+| windows 2
+| map [a, b] -> dist a b
+| sum
+
+part1 = travel input
+
+part2 = input
+| sort_by letter -> (dist 'r' letter)
+| reverse
+| join ""
+| travel

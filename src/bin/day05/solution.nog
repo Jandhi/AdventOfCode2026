@@ -1,8 +1,58 @@
 // Day 05
-// Run: F5 in VS Code, or  cargo run --release --bin nog -- day05
 
-input = read "example.txt"
-// input = read "input.txt"
+input = read "input.txt"
+to_base = b n -> (
+  if n < b then str(n) 
+  else str(to_base b (n / b)) ++ (str (n % b)))
+  | join ""
+  | pad_right 1 "0" 
+  | int
 
-// part1 = input | lines | ...
-// part2 = ...
+enum Button
+  Plain a
+  Mult a
+  Div a
+  Convert a b
+  Oct
+  Bksp
+
+to_button = match
+  "[oct]" -> Oct
+  "[bksp]" -> Bksp
+  "[{a}->{b}]" -> Convert (int a) (int b)
+  "[/{a}]" -> Div (int a)
+  "[*{a}]" -> Mult (int a)
+  "[{a}]" -> Plain (int a)
+
+apply = button num -> (
+  match button
+    Plain a -> int(str num ++ str a)
+    Mult a -> num * a
+    Div a -> num / a
+    Convert a b -> str num | replace (str a) (str b) | int
+    Oct -> to_base 8 num
+    Bksp -> int ((str num)[..-1].pad_right 1 "0")
+  )
+
+buttons = input
+| split " "
+| map to_button
+
+next_p1 = { num, presses } -> match presses.len
+  _ if presses.len >= 3 -> []
+  _ -> buttons 
+  | map button -> { num: apply button num, presses: presses ++ [button] }
+
+part1 = bfs { num: 0, presses: [] } next_p1
+| keys
+| map { num, presses} -> num
+| unique
+| sum
+
+next_p2 = num -> buttons 
+  | map button -> apply button num
+  | filter ? < 10000
+
+part2 = bfs 0 next_p2
+| keys
+| sum

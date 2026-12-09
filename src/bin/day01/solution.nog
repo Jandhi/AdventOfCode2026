@@ -1,4 +1,6 @@
 // Day 01
+input = read "input.txt"
+
 part1 = input
 | lines
 | map int

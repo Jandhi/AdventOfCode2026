@@ -1,8 +1,29 @@
 // Day 06
-// Run: F5 in VS Code, or  cargo run --release --bin nog -- day06
 
-input = read "example.txt"
-// input = read "input.txt"
+input = read "input.txt"
+connections = input
+| replace "-" "_"
+| lines
+| map ints
+| map list -> 
+  list[1..]
+  | map i -> [(i, list[0]), (list[0], i)]
+  | flatten
+| flatten
+| group_by ?[0]
+| map (key, vals) -> (key, vals | map (x,y) -> y)
+| to_map
 
-// part1 = input | lines | ...
-// part2 = ...
+start = input | lines | first | ints | first
+edges = connections 
+| filter (node, conns) -> conns.len < 4
+| map ?[0]
+
+
+part1 = bfs "edge" (node -> (
+  match node
+    "edge" -> edges
+    _ -> connections[node]
+))
+| max_by (k, v) -> v
+| ?[0]

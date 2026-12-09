@@ -1,8 +1,32 @@
 // Day 03
-// Run: F5 in VS Code, or  cargo run --release --bin nog -- day03
+my_grid = read "input.txt" | grid
+trees = my_grid 
+| filter (pos, sym) -> sym == '#'
+| map (pos, sym) -> pos
+has_tree = x y -> my_grid.get (x, y) == Some '#'
 
-input = read "example.txt"
 // input = read "input.txt"
 
-// part1 = input | lines | ...
-// part2 = ...
+part1 = trees
+| map (tree_x, tree_y) -> (
+  trees
+  | filter (other_tree_x, other_tree_y) -> 
+    other_tree_x > tree_x and other_tree_y > tree_y // only look at points ahead
+    and tree_x - other_tree_x == tree_y - other_tree_y // square
+    and has_tree tree_x other_tree_y and has_tree other_tree_x tree_y // has all four
+  | len
+)
+| sum
+
+part2 = trees
+| map (tree_x, tree_y) -> (
+  trees
+  | filter (other_tree_x, other_tree_y) -> 
+    dx = other_tree_x - tree_x
+    dy = other_tree_y - tree_y
+    other_tree_x > tree_x and other_tree_y >= tree_y // only look at points ahead
+    and has_tree (tree_x + dx - dy) (tree_y + dx + dy) 
+    and has_tree (tree_x - dy) (tree_y + dx)
+  | len
+)
+| sum

@@ -1,8 +1,30 @@
 // Day 04
-// Run: F5 in VS Code, or  cargo run --release --bin nog -- day04
 
-input = read "example.txt"
-// input = read "input.txt"
+input = read "input.txt"
 
-// part1 = input | lines | ...
-// part2 = ...
+lowest_printer_cost = line -> (
+    1 .. (len line + 1) 
+    | find n -> { 
+        line
+        | chunks n 
+        | map chunk -> pad_right n '?' chunk 
+        | transpose
+        | all letters -> (
+            letters
+            | filter ? != '?'
+            | unique
+            | x -> len x < 2
+        )
+    }
+    | unwrap
+)
+
+part1 = input 
+| lines
+| map lowest_printer_cost
+| sum
+
+part2 = input 
+| lines
+| join ""
+| lowest_printer_cost
