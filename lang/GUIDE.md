@@ -432,6 +432,58 @@ Other errors (like dividing by zero) still fail as normal.
 
 In a pipeline, `unwrap_or` does the same job: `xs | find (? > 5) | unwrap_or 0`.
 
+### Looking up a map key
+
+There are four ways to look up a key. Pick by what should happen when the key
+is missing:
+
+| Write | Key there | Key missing | Use it when |
+|---|---|---|---|
+| `m[k]` | the value | error (fails the part) | the key must be there |
+| `m[k] else d` | the value | `d` | a default makes sense, like `0` |
+| `m.get k` | `Some v` | `None` | you'll `match` on whether it was found |
+| `k in m`, `m.has k` | `true` | `false` | you only need to know if it's there |
+
+```
+m = #{ "a": 1 }
+m["a"]                   // 1
+m["b"] else 0            // 0
+m.get "b"                // None
+m.get "b" | unwrap_or 0  // 0, the same as m["b"] else 0
+"b" in m                 // false
+```
+
+`m[k] else d` is the usual choice. Reach for `get` when a missing key needs its
+own branch:
+
+```
+match m.get k
+  Some v -> v * 2
+  None -> 0
+```
+
+Inside `map`, `?` works with either: `keys | map (m[?] else 0)`.
+
+**Changing a value that might not be there.** Maps never change in place:
+`insert` gives back a new map. `update k f` only works when `k` is there, so
+for a counter or a running total, use `insert` with a default:
+
+```
+m.insert k ((m[k] else 0) + 1)     // add one, starting from 0
+m.insert k ((m[k] else []) ++ [x]) // add x to a list, starting from []
+```
+
+To get a value or add it if missing, return the value and the new map
+together:
+
+```
+get_or_insert = key value m -> if key in m then (m[key], m) else (value, m.insert key value)
+get_or_insert "b" 5 #{ "a": 1 }    // (5, #{"a": 1, "b": 5})
+```
+
+If you're doing this to cache a function's results, use `memo` instead
+([§11](#memo-for-counting-ways)).
+
 ---
 
 ## 10. Grids
@@ -656,8 +708,9 @@ twice), `all_unique`.
 `pairs` (every unordered pair), `combinations k`, `permutations`.
 
 **Maps**
-`m[k]`, `get k` (gives `Some`/`None`), `has k`, `insert k v`, `remove k`,
-`update k f`, `keys`, `values`, `map_values f`, `to_map` (from a list of
+`m[k]` (error if missing), `m[k] else d`, `get k` (gives `Some`/`None`),
+`has k`, `insert k v`, `remove k`, `update k f` (error if `k` is missing),
+`keys`, `values`, `map_values f`, `to_map` (from a list of
 pairs), `merge_with f`. Most list functions treat a map as a list of
 `(key, value)` pairs; `filter` and `reject` on a map give back a map.
 

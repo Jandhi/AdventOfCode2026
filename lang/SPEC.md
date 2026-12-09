@@ -604,9 +604,18 @@ pairs), `combinations k`, `permutations`, `transpose`, `unique`,
 
 **Maps and sets**
 
-`keys`, `values`, `get k` (`Some v` / `None`; pair with `unwrap_or`), `has k`,
-`insert k v`, `remove k`, `update k f`, `map_values f`, `to_map` (from pairs),
-`merge_with f`, `set`, `add x`, `union`, `intersect`, `diff`.
+| Function | Result |
+|---|---|
+| `m[k]` | the value; a miss (so `m[k] else d` gives `d`) if `k` is not a key |
+| `get k m` | `Some v`, or `None` if `k` is not a key; `get k m \| unwrap_or d` is `m[k] else d` |
+| `has k m`, `k in m` | whether `k` is a key |
+| `insert k v m` | a new map with `k` set to `v`, added or replaced |
+| `remove k m` | a new map without `k`; unchanged if `k` is missing |
+| `update k f m` | a new map with `m[k]` replaced by `f m[k]`; a miss if `k` is missing |
+
+Also `keys`, `values`, `map_values f`, `to_map` (from pairs; the last value
+for a key wins), `merge_with f`, `set`, `add x`, `union`, `intersect`,
+`diff`.
 
 **Sequences**
 
