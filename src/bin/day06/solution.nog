@@ -19,6 +19,9 @@ edges = connections
 | filter (node, conns) -> conns.len < 4
 | map ?[0]
 
+corners = connections
+| filter (node, conns) -> conns.len == 2
+| map ?[0]
 
 part1 = bfs "edge" (node -> (
   match node
@@ -27,3 +30,4 @@ part1 = bfs "edge" (node -> (
 ))
 | max_by (k, v) -> v
 | ?[0]
+
