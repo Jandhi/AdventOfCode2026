@@ -120,6 +120,17 @@ part1 = twice inc 5
 part2 = [1, 2, 3] | map (x -> x * x | ? + 1)
 ";
     assert_eq!(run(src, ""), ("7".into(), "[2, 5, 10]".into()));
+    // A first parameter may share a name with a top-level binding or a
+    // built-in; only function-first built-ins like `memo` take a lambda.
+    let src = "
+k = 100
+g = k v m -> k + v + m
+h = first rest -> [first] ++ rest
+fib = memo n -> if n < 2 then n else fib (n - 1) + fib (n - 2)
+part1 = (g 1 2 3, h 0 [1])
+part2 = fib 30
+";
+    assert_eq!(run(src, ""), ("(6, [0, 1])".into(), "832040".into()));
 }
 
 #[test]

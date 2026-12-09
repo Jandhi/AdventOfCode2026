@@ -195,6 +195,16 @@ If an argument doesn't match its parameter pattern, it is a runtime error.
 - So patterns made of several words need parentheses as an argument lambda's
   parameter: `| map (Some x) -> x`, and multi-parameter lambdas used as
   arguments must be parenthesized.
+- At the start of an expression, `f x -> ...` is a call with a lambda argument
+  only when `f` is a built-in that takes a function first: `all`, `any`,
+  `components`, `count`, `drop_while`, `filter`, `filter_map`, `find`,
+  `fixpoint`, `flat_map`, `flip`, `group_by`, `iterate`, `map`, `map_values`,
+  `max_by`, `memo`, `merge_with`, `min_by`, `reject`, `sort_by`,
+  `sort_by_desc`, `take_while`, `zip_with`. So `fib = memo n -> ...` applies
+  `memo`, while `g = k v m -> ...` and `h = first rest -> ...` are
+  three- and two-parameter lambdas, even if `k` or `first` names something.
+  To pass a lambda to your own function there, parenthesize it:
+  `cached = my_memo (n -> ...)`.
 
 ### Where a lambda body ends
 

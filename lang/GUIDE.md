@@ -659,6 +659,13 @@ the Problems panel.
 two-parameter lambda as an argument needs parentheses:
 `fold 0 (acc x -> acc + x)`. So do multi-word patterns: `| map (Some x) -> x`.
 
+**`memo n -> ...` calls `memo`; `first rest -> ...` doesn't call `first`.** At
+the start of a definition, `name x -> ...` passes a lambda to `name` only when
+`name` is a built-in that takes a function first, like `memo`, `map`, `filter`,
+or `count`. Any other name, including your own functions, is just the first
+parameter. To pass a lambda to your own function, use parentheses:
+`cached = my_memo (n -> ...)`.
+
 **`min` and `max` take a list.** For two values write `max [a, b]`.
 
 **A chain of dots with arguments doesn't work.** `input.lines.map int.sum`

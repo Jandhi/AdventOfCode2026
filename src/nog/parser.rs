@@ -58,28 +58,22 @@ struct Parser {
     toks: Vec<Token>,
     pos: usize,
     fl: Flags,
-    /// Builtins and top-level names: at the start of an expression,
-    /// `memo x -> ...` applies `memo` to a lambda rather than taking two params.
+    /// Built-ins that take a function first. At the start of an expression,
+    /// `memo x -> ...` applies `memo` to a lambda rather than taking two
+    /// params. Any other name starts a multi-parameter lambda: `k v m -> ...`.
     known: Rc<HashSet<Sym>>,
 }
 
+/// Built-ins whose first argument is a function (see `Parser::known`).
+const TAKES_FN_FIRST: &[&str] = &[
+    "all", "any", "components", "count", "drop_while", "filter", "filter_map", "find", "fixpoint",
+    "flat_map", "flip", "group_by", "iterate", "map", "map_values", "max_by", "memo", "merge_with",
+    "min_by", "reject", "sort_by", "sort_by_desc", "take_while", "zip_with",
+];
+
 pub fn parse(toks: Vec<Token>) -> R<Program> {
-    let mut known: HashSet<Sym> = BUILTINS.iter().map(|b| intern(b.name)).collect();
-    // top-level `name = ...`
-    let mut depth = 0i32;
-    for i in 0..toks.len() {
-        match toks[i].tok {
-            Tok::LParen | Tok::LBracket | Tok::LBrace | Tok::HashBrace | Tok::Indent => depth += 1,
-            Tok::RParen | Tok::RBracket | Tok::RBrace | Tok::Dedent => depth -= 1,
-            Tok::Ident(ref name) if depth == 0 => {
-                let starts_item = i == 0 || matches!(toks[i - 1].tok, Tok::Newline);
-                if starts_item && matches!(toks.get(i + 1).map(|t| &t.tok), Some(Tok::Assign)) {
-                    known.insert(intern(name));
-                }
-            }
-            _ => {}
-        }
-    }
+    debug_assert!(TAKES_FN_FIRST.iter().all(|n| BUILTINS.iter().any(|b| b.name == *n)));
+    let known: HashSet<Sym> = TAKES_FN_FIRST.iter().map(|n| intern(n)).collect();
     let mut p = Parser { toks, pos: 0, fl: Flags::default(), known: Rc::new(known) };
     p.program()
 }
